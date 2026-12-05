@@ -1,15 +1,15 @@
 import { renderCampusBarChart } from "./campusBarChart.js";
-import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
+import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=2";
 import { renderMedianChangeChart } from "./divergingChart.js";
-import { priceChartScale, renderPriceChart } from "./priceChart.js";
+import { priceChartScale, renderPriceChart } from "./priceChart.js?v=2";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
-import { highestMedianPrice } from "./questions/q1.js";
+import { highestMedianPrice } from "./questions/q1.js?v=2";
 import { largestMeanMedianGap } from "./questions/q2.js";
 import { compareMeanPriceRanks } from "./questions/q3.js";
 import { compareCampusMedians } from "./questions/q4.js";
 import { campusMedianDaysOnMarket } from "./questions/q5.js";
 import { campusTaxBurden } from "./questions/q6.js";
-import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js";
+import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js?v=2";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -187,14 +187,16 @@ function setupBedroomQuestion(rows) {
   const select = document.getElementById("bedroom-count");
   const answer = document.getElementById("bedroom-answer");
   const chart = document.getElementById("bedroom-chart");
-  const axis = chart.closest("figure").querySelector(".axis-row");
+  const figure = chart.closest("figure");
+  const axis = figure.querySelector(".axis-row");
   const { choices, defaultBedrooms } = bedroomChoices(rows);
 
-  for (const bedrooms of choices) {
-    select.add(new Option(formatCount(bedrooms), String(bedrooms)));
+  if (choices.length) {
+    select.replaceChildren(...choices.map(bedrooms => new Option(formatCount(bedrooms), String(bedrooms))));
+    select.value = String(defaultBedrooms);
+  } else {
+    select.replaceChildren(new Option("No bedroom counts available", ""));
   }
-  select.disabled = !choices.length;
-  if (choices.length) select.value = String(defaultBedrooms);
 
   function update() {
     const bedrooms = select.value === "" ? null : Number(select.value);
@@ -221,6 +223,8 @@ function setupBedroomQuestion(rows) {
 
   select.addEventListener("change", update);
   update();
+  figure.hidden = false;
+  select.disabled = !choices.length;
 }
 
 async function loadReport() {

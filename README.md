@@ -69,6 +69,9 @@ Cities with no matching sales remain visible with a count of zero.
 Open the published GitHub Pages site in a browser with JavaScript enabled.
 `index.html` fetches the original CSV and calculates the answers and charts in
 the browser each time it loads. GitHub Pages serves the committed files directly.
+When an update changes a JavaScript module, give it a fresh `?v=` URL in its
+imports and update the importing modules' URLs back to `index.html`. This
+keeps browsers from mixing cached modules with newer report markup.
 The browser console logs and verifies the schema and row, valid-price, campus,
 city, and days-on-market counts when the CSV loads. Maintainers can run
 `node scripts/verify-data-rules.mjs` with Node.js 22.7 or later to verify the shared rules and current answers.

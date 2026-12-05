@@ -1,5 +1,5 @@
 import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
-import { formatCount, formatPercent, formatPrice } from "./dataRules.js";
+import { formatCount, formatPercent, formatPrice } from "./dataRules.js?v=2";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);

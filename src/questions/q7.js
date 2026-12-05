@@ -1,4 +1,4 @@
-import { groupBy, rankCityMedians, rowsForQuestion } from "../dataRules.js";
+import { groupBy, rankCityMedians, rowsForQuestion } from "../dataRules.js?v=2";
 
 export function bedroomChoices(rows) {
   const byBedrooms = groupBy(rows.filter(row => Number.isInteger(row.beds)), row => row.beds);
