@@ -275,6 +275,73 @@
       color: var(--text);
       font: inherit;
     }
+    .price-range-control { min-width: 0; max-width: 37rem; margin: 0 0 1rem; padding: 0; border: 0; }
+    .price-range-inputs, .price-range-limits { display: flex; justify-content: space-between; gap: 0.75rem; }
+    .price-range-inputs label { display: block; flex: 1; min-width: 0; font-weight: 600; }
+    .price-range-inputs label:last-child { text-align: right; }
+    .price-range-inputs input {
+      display: block;
+      width: min(100%, 9rem);
+      min-height: 2.75rem;
+      margin-top: 0.25rem;
+      padding: 0.4rem 0.55rem;
+      border: 1px solid var(--muted);
+      border-radius: 0.35rem;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    .price-range-inputs label:last-child input { margin-inline-start: auto; }
+    .price-range-inputs input[aria-invalid="true"] { border-color: var(--mean); }
+    .price-range-slider { position: relative; height: 2.75rem; }
+    .price-range-track {
+      position: absolute;
+      inset-inline: 0.675rem;
+      top: calc(50% - 0.2rem);
+      height: 0.4rem;
+      border-radius: 1rem;
+      background: linear-gradient(to right, var(--gridline) var(--range-start),
+        var(--median) var(--range-start) var(--range-end), var(--gridline) var(--range-end));
+    }
+    .price-range-thumb {
+      appearance: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: transparent;
+      pointer-events: none;
+      touch-action: none;
+    }
+    .price-range-thumb:focus-visible { outline: none; z-index: 1; }
+    .price-range-thumb::-webkit-slider-thumb {
+      appearance: none;
+      width: 1.35rem;
+      height: 1.35rem;
+      border: 2px solid var(--link);
+      border-radius: 50%;
+      background: var(--surface);
+      pointer-events: auto;
+      cursor: ew-resize;
+    }
+    .price-range-thumb::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 1.35rem;
+      height: 1.35rem;
+      border: 2px solid var(--link);
+      border-radius: 50%;
+      background: var(--surface);
+      pointer-events: auto;
+      cursor: ew-resize;
+    }
+    .price-range-thumb:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--link); outline-offset: 3px; }
+    .price-range-thumb:focus-visible::-moz-range-thumb { outline: 2px solid var(--link); outline-offset: 3px; }
+    .thumbs-overlap #q8-min-thumb { transform: translateY(-0.55rem); }
+    .thumbs-overlap #q8-max-thumb { transform: translateY(0.55rem); }
+    .price-range-limits { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    .price-range-error { margin: 0.5rem 0 0; color: var(--text); font-size: 0.875rem; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .methods { padding: 0.5rem 0 0.75rem; }
     .methods summary { margin-bottom: 0.45rem; color: var(--link); cursor: pointer; }
@@ -325,6 +392,7 @@
           <li><a href="#q5">Q5. Campus days on market</a></li>
           <li><a href="#q6">Q6. Campus property tax burden</a></li>
           <li><a href="#q7">Q7. City prices by bedroom count</a></li>
+          <li><a href="#q8">Q8. Days on market by price range</a></li>
         </ul>
       </nav>
     </header>
@@ -485,6 +553,44 @@
           <ol id="bedroom-chart" class="price-chart" role="list"></ol>
         </figure>
       </section>
+
+      <section id="q8" class="panel" aria-labelledby="q8-heading">
+        <h2 id="q8-heading">Q8. For a selected price range, which city has the shortest median days on market?</h2>
+        <p>Show every city's median days on market and the number of sales used.</p>
+        <fieldset id="q8-price-range" class="price-range-control" disabled>
+          <legend class="sr-only">Sale price range in US dollars</legend>
+          <div class="price-range-inputs">
+            <label>Minimum price ($)
+              <input id="q8-min-price" type="number" step="1" inputmode="numeric" aria-describedby="q8-range-error">
+            </label>
+            <label>Maximum price ($)
+              <input id="q8-max-price" type="number" step="1" inputmode="numeric" aria-describedby="q8-range-error">
+            </label>
+          </div>
+          <div class="price-range-slider">
+            <div class="price-range-track" aria-hidden="true"></div>
+            <input id="q8-min-thumb" class="price-range-thumb" type="range" step="1" aria-label="Minimum price slider">
+            <input id="q8-max-thumb" class="price-range-thumb" type="range" step="1" aria-label="Maximum price slider">
+          </div>
+          <div class="price-range-limits" aria-hidden="true"><span id="q8-range-floor"></span><span id="q8-range-ceiling"></span></div>
+          <p id="q8-range-error" class="price-range-error" role="status" hidden></p>
+        </fieldset>
+        <p id="q8-answer" class="answer" role="status" aria-atomic="true"></p>
+        <figure hidden>
+          <figcaption class="note">
+            <strong class="chart-title">Median days on market by city within the selected price range</strong>
+            Both price endpoints are included. The chart shows cities with eligible sales, ordered from shortest median to longest.
+          </figcaption>
+          <div class="campus-chart-grid axis-row">
+            <span class="axis-city">City</span>
+            <div class="campus-axis-scale">
+              <span class="axis-title">Median days on market</span>
+              <div class="campus-bar-ticks" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <ol id="q8-chart" class="price-chart" role="list"></ol>
+        </figure>
+      </section>
     </div>
   </main>
   <footer class="note">
@@ -518,7 +624,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=2").catch(error => {
+    import("./src/report.js?v=3").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

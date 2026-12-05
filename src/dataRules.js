@@ -85,6 +85,11 @@ export function daysOnMarket(row) {
   return listed && contracted ? (contracted - listed) / 86_400_000 : null;
 }
 
+export function eligibleDaysOnMarket(row) {
+  const days = daysOnMarket(row);
+  return Number.isFinite(days) && days >= 0 ? days : null;
+}
+
 export function salePeriod(row) {
   const sold = dateOnly(row.sale_date);
   return { sale_year: sold ? sold.getUTCFullYear() : null, sale_month: sold ? sold.getUTCMonth() + 1 : null };

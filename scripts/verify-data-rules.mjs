@@ -12,6 +12,7 @@ import { compareCampusMedians } from "../src/questions/q4.js";
 import { campusMedianDaysOnMarket } from "../src/questions/q5.js";
 import { campusTaxBurden } from "../src/questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "../src/questions/q7.js";
+import { cityDaysOnMarketByPrice, priceRangeSales } from "../src/questions/q8.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
@@ -273,4 +274,35 @@ assert.deepEqual(q7.ranking[0].items, [{ label: "Champaign, IL", median: 215_000
 assert.equal(q7.ranking.flatMap(({ items }) => items).length, 18);
 assert.equal(medianPricesByBedrooms(dataset.rows, 34).unranked.length, 17);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q7.");
+const priceRangeFixture = [
+  ["Town", "IL", 200_000, "2025-03-08", "2025-03-08"],
+  ["Town", "IL", 249_999, "2025-03-08", "2025-03-11"],
+  ["Town", "IA", 250_000, "2025-03-08", "2025-03-09"],
+  ["Town", "IA", 250_000, "2025-03-08", "2025-03-10"],
+  ["Town", "IL", 199_999, "2025-03-08", "2025-03-20"],
+  ["Town", "IL", 250_001, "2025-03-08", "2025-03-20"],
+  ["Town", "IL", 201_000, "2025-03-08", "2025-03-07"],
+  ["Town", "IA", 201_000, "", "2025-03-08"],
+  ["Town", "IA", 5_000_001, "2025-03-08", "2025-03-09"]
+].map(([city, state, sale_price, list_date, contract_date]) => ({ city, state, sale_price, list_date, contract_date }));
+const eligiblePriceRangeFixture = priceRangeSales(priceRangeFixture);
+const exactRange = cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 200_000, 250_000);
+assert.equal(exactRange.count, 4);
+assert.equal(exactRange.ranking[0].value, 1.5);
+assert.deepEqual(exactRange.ranking[0].items, [
+  { label: "Town, IA", median: 1.5, count: 2 },
+  { label: "Town, IL", median: 1.5, count: 2 }
+]);
+assert.equal(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 250_000, 250_000).count, 2);
+assert.deepEqual(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 202_000, 202_000), { count: 0, ranking: [] });
+assert.equal(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 5_000_001, 5_000_001).count, 0);
+
+const q8 = cityDaysOnMarketByPrice(priceRangeSales(dataset.rows), 200_000, 500_000);
+assert.equal(q8.count, 15_898);
+assert.equal(q8.ranking.flatMap(({ items }) => items).length, 17);
+assert.deepEqual(q8.ranking[0].items, [
+  { label: "Champaign, IL", median: 6, count: 1_051 },
+  { label: "Madison, WI", median: 6, count: 2_863 }
+]);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q8.");

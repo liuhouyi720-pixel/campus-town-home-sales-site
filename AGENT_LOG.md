@@ -79,3 +79,9 @@ Copy this outline for each entry:
 - **Asked:** “This section for Q7 have some display and interacting problem. It doesn't work normally on my computer after I deploy it through github. Fix it.”
 - **Agent produced:** Fresh URLs for the updated JavaScript, a bedroom selector that stays disabled until it has options, and a loading error message when the report module cannot start.
 - **Checked or changed:** Reproduced the blank card with current HTML and the previous release's JavaScript. Verified that a browser with those older files cached can load and use Q7 after the fix.
+
+## 2026-12-05: Compare days on market within a selected price range
+
+- **Asked:** “Q8. For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used.”
+- **Agent produced:** Two exact price inputs and a two-thumb slider with a shared range. Q8 updates the written answer and ranked chart as the range changes.
+- **Checked or changed:** Verified the city medians and sale counts against the CSV, including tied shortest medians, inclusive endpoints, and a range with no eligible sales. Tested typing, keyboard controls, and dragging the slider in the browser.
