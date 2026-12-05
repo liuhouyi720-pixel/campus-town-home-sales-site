@@ -8,7 +8,12 @@ function element(tag, className, text) {
   return node;
 }
 
-export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean = false, highlightLeader = true } = {}) {
+export function priceChartScale(maximum) {
+  const step = 200_000;
+  return Math.max(step, Math.ceil(maximum / step) * step);
+}
+
+export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean = false, showCount = false, highlightLeader = true } = {}) {
   const ticks = chart.closest("figure").querySelector(".ticks");
   ticks.replaceChildren(...[0, 0.25, 0.5, 0.75, 1].map(fraction => element("span", "", formatPrice(fraction * scale))));
 
@@ -26,9 +31,11 @@ export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean
       const trigger = element("button", "city", city.label);
       trigger.type = "button";
       label.append(trigger);
+      const count = `${formatCount(city.count)} ${city.count === 1 ? "sale" : "sales"}`;
       const rankText = rank === null ? "Unranked" : tied ? `Tied for rank ${rank}` : `Rank ${rank}`;
       const gap = city.gap ? formatPercent(city.gap.fraction) : "Undefined";
       if (showMean) label.append(element("span", "gap", `Gap ${gap}`));
+      if (showCount) label.append(element("span", "sale-count", count));
       if (tied) label.append(element("span", "gap tie-label", rankText));
 
       const series = [{ name: "Median", value: city.median }];
@@ -54,7 +61,7 @@ export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean
       const details = [
         city.label, rankText, ...seriesText,
         ...(showMean ? [`Gap ${gap}`] : []),
-        `${formatCount(city.count)} ${city.count === 1 ? "sale" : "sales"}`
+        count
       ];
       row.append(label, bars);
       addChartTooltip(row, trigger, `${chart.id}-details-${chart.childElementCount}`, details.join(" · "));

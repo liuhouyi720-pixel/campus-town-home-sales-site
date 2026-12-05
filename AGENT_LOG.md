@@ -67,3 +67,9 @@ Copy this outline for each entry:
 - **Asked:** “Q6. For each campus area, what is the total annual property tax as a percent of the total sale price?”
 - **Agent produced:** A static card ranking campus areas by the ratio of eligible tax and price totals. The chart highlights both extremes and shows the percentage, both totals, and the qualifying row count in each tooltip.
 - **Checked or changed:** Verified all campus totals and percentages with an independent calculation. Tested strict tax boundaries, price boundaries, excluded rows, mathematical ties, and the chart in both themes.
+
+## 2026-12-05: Compare city prices by bedroom count
+
+- **Asked:** “Q7. For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count.”
+- **Agent produced:** A bedroom selector that updates the written answer and chart together. The chart shows the median and qualifying sale count for every city, including cities with zero sales.
+- **Checked or changed:** Compared every bedroom option with an independent calculation and tested exact ties, zero-sale selections, and the layout at mobile and desktop widths in both themes.
