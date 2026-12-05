@@ -32,6 +32,7 @@ const signedPrice = new Intl.NumberFormat("en-US", { style: "currency", currency
 const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedPercent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const taxPercent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const formatCount = value => integer.format(value);
 export const formatPrice = value => price.format(value);
@@ -39,6 +40,7 @@ export const formatSignedPrice = value => signedPrice.format(value);
 export const formatMetric = value => decimal.format(value);
 export const formatPercent = fraction => percent.format(fraction);
 export const formatSignedPercent = fraction => signedPercent.format(fraction);
+export const formatTaxBurden = fraction => taxPercent.format(fraction);
 export const formatDays = value => `${formatMetric(value)} days`;
 export const formatMiles = value => `${formatMetric(value)} miles`;
 
@@ -49,6 +51,11 @@ export const campusKey = row => row.university;
 export function isValidPrice(row) {
   const { sale_price: value } = row;
   return Number.isFinite(value) && value >= MIN_SALE_PRICE && value <= MAX_SALE_PRICE;
+}
+
+export function hasValidAnnualTax({ sale_price, tax_annual_amount }) {
+  // Dividing the sale price avoids rounding the threshold upward at exactly 10%.
+  return Number.isFinite(tax_annual_amount) && tax_annual_amount > 0 && tax_annual_amount < sale_price / 10;
 }
 
 // Static questions pass the full dataset here. An explicit override selects all rows.
@@ -99,6 +106,23 @@ export function meanRatio(values) {
   const numerator = values.reduce((sum, value) => sum + value, 0);
   const denominator = values.length;
   return { numerator, denominator, fraction: numerator / denominator };
+}
+
+// Add decimal currency amounts in integer units so rounding cannot split a tie.
+export function sumDecimalAmounts(values) {
+  let total = 0n;
+  let places = 0;
+  for (const value of values) {
+    const [coefficient, exponent = "0"] = String(value).split("e");
+    const valuePlaces = (coefficient.split(".")[1]?.length ?? 0) - Number(exponent);
+    const units = BigInt(coefficient.replace(".", ""));
+    if (valuePlaces > places) {
+      total *= 10n ** BigInt(valuePlaces - places);
+      places = valuePlaces;
+    }
+    total += units * 10n ** BigInt(places - valuePlaces);
+  }
+  return { units: total, scale: 10n ** BigInt(places), value: Number(`${total}e-${places}`) };
 }
 
 // Sale prices are integer dollars. Scaling the median by two preserves half dollars.

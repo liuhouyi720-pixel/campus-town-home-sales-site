@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   SALES_COLUMNS, campusKey, cityKey, daysOnMarket, formatDays, formatMetric, formatMiles,
-  formatPercent, formatPrice, groupBy, isValidPrice, listingKey, mean, median, parseSalesCsv,
+  formatPercent, formatPrice, formatTaxBurden, groupBy, hasValidAnnualTax, isValidPrice, listingKey, mean, median, parseSalesCsv,
   rankBy, rowsForQuestion, salePeriod, verifyDataset
 } from "../src/dataRules.js";
 import { highestMedianPrice } from "../src/questions/q1.js";
@@ -10,6 +10,7 @@ import { largestMeanMedianGap } from "../src/questions/q2.js";
 import { compareMeanPriceRanks } from "../src/questions/q3.js";
 import { compareCampusMedians } from "../src/questions/q4.js";
 import { campusMedianDaysOnMarket } from "../src/questions/q5.js";
+import { campusTaxBurden } from "../src/questions/q6.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
@@ -200,4 +201,44 @@ assert.deepEqual(q5.ranking.at(-1).items.map(({ label, count }) => [label, count
   ["University of Wisconsin-Madison", 4_628]
 ]);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q5.");
+assert.equal(hasValidAnnualTax({ sale_price: 10_003, tax_annual_amount: 1_000.3 }), false);
+assert.equal(hasValidAnnualTax({ sale_price: 10_003, tax_annual_amount: 1_000.29 }), true);
+assert.equal(hasValidAnnualTax({ sale_price: 10_003, tax_annual_amount: 1_000.31 }), false);
+assert.equal(hasValidAnnualTax({ sale_price: 10_000, tax_annual_amount: NaN }), false);
+assert.equal(hasValidAnnualTax({ sale_price: 10_000, tax_annual_amount: "100" }), false);
+
+const taxSales = [
+  ["A", 10_000, 100], ["A", 100_000, 2_000], ["A", 100_000, null],
+  ["A", 100_000, 0], ["A", 100_000, -5], ["A", 100_000, 1_000_000_000],
+  ["A", 9_999, 100], ["A", 5_000_001, 5_000],
+  ["B", 110_000, 2_100], ["C", 5_000_000, 5_000], ["D", 10_003, 1_000.3]
+].map(([university, sale_price, tax_annual_amount]) => ({ university, sale_price, tax_annual_amount }));
+const taxComparison = campusTaxBurden(taxSales);
+assert.equal(taxComparison.count, 4);
+assert.deepEqual(taxComparison.ranking.map(({ rank, items }) => [
+  rank, items.map(({ label, totalTax, totalPrice, count, tax_burden_pct }) =>
+    [label, totalTax, totalPrice, count, tax_burden_pct])
+]), [
+  [1, [["A", 2_100, 110_000, 2, 2_100 / 110_000], ["B", 2_100, 110_000, 1, 2_100 / 110_000]]],
+  [3, [["C", 5_000, 5_000_000, 1, 0.001]]]
+]);
+assert.equal(taxComparison.unranked[0].label, "D");
+assert.equal(taxComparison.unranked[0].tax_burden_pct, null);
+const decimalTie = campusTaxBurden([
+  ["A", 10_000, 0.1], ["A", 10_000, 0.2], ["B", 20_000, 0.3]
+].map(([university, sale_price, tax_annual_amount]) => ({ university, sale_price, tax_annual_amount })));
+assert.deepEqual(decimalTie.ranking.map(({ items }) => items.map(({ label, totalTax }) => [label, totalTax])),
+  [[["A", 0.3], ["B", 0.3]]]);
+
+const q6 = campusTaxBurden(dataset.rows);
+assert.equal(q6.count, 34_683);
+assert.equal(q6.unranked.length, 0);
+assert.equal(q6.ranking.flatMap(({ items }) => items).length, 11);
+const taxExtrema = [q6.ranking[0], q6.ranking.at(-1)].map(({ items: [campus] }) =>
+  [campus.label, campus.totalTax, campus.totalPrice, campus.count, formatTaxBurden(campus.tax_burden_pct)]);
+assert.deepEqual(taxExtrema, [
+  ["University of Illinois Urbana-Champaign", 19_456_633, 1_008_225_786, 3_636, "1.93%"],
+  ["Purdue University", 8_969_536, 1_423_523_850, 4_405, "0.63%"]
+]);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q6.");
