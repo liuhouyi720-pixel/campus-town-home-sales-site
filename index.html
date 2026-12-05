@@ -265,7 +265,7 @@
     .campus-bar-low .campus-bar { background: var(--median); }
     .bedroom-control { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.75rem; margin-bottom: 1rem; }
     .bedroom-control label { font-weight: 600; }
-    .bedroom-control select {
+    .bedroom-control select, .monthly-controls select {
       min-width: 5.25rem;
       min-height: 2.75rem;
       padding: 0.3rem 0.45rem;
@@ -342,6 +342,85 @@
     .thumbs-overlap #q8-max-thumb { transform: translateY(0.55rem); }
     .price-range-limits { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
     .price-range-error { margin: 0.5rem 0 0; color: var(--text); font-size: 0.875rem; }
+    .monthly-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.75rem;
+      max-width: 24rem;
+      margin-bottom: 1rem;
+    }
+    .monthly-controls label { min-width: 0; font-weight: 600; }
+    .monthly-controls select { display: block; width: 100%; min-width: 0; margin-top: 0.25rem; }
+    .monthly-chart {
+      --monthly-plot-height: clamp(11rem, 30vw, 17rem);
+      position: relative;
+      display: grid;
+      grid-template-columns: 2.5rem minmax(0, 1fr);
+      column-gap: 0.35rem;
+      margin-top: 0.6rem;
+    }
+    .monthly-y-axis {
+      position: relative;
+      height: var(--monthly-plot-height);
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .monthly-y-axis span { position: absolute; right: 0; transform: translateY(-50%); }
+    .monthly-y-axis span:nth-child(2) { top: 50%; }
+    .monthly-y-axis span:last-child { top: 100%; }
+    .monthly-bars {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      background: repeating-linear-gradient(to bottom, var(--gridline) 0 1px, transparent 1px 50%)
+        top / 100% var(--monthly-plot-height) no-repeat;
+    }
+    .monthly-trigger {
+      display: grid;
+      grid-template-rows: var(--monthly-plot-height) auto;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .monthly-trigger:focus-visible { outline-offset: 0; }
+    .monthly-plot {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      border-bottom: 1px solid var(--gridline);
+    }
+    .monthly-bar {
+      width: min(70%, 3rem);
+      height: var(--bar-height);
+      border-radius: 0.2rem 0.2rem 0 0;
+      background: var(--slope-muted);
+    }
+    .monthly-peak .monthly-bar, .monthly-key i { background: var(--median); }
+    .monthly-key[hidden] { display: none; }
+    .monthly-count {
+      position: absolute;
+      bottom: calc(var(--bar-height) + 0.15rem);
+      color: var(--muted);
+      font-size: clamp(0.65rem, 2vw, 0.85rem);
+      font-variant-numeric: tabular-nums;
+    }
+    .monthly-label { margin-top: 0.3rem; font-size: clamp(0.65rem, 2vw, 0.85rem); }
+    .monthly-peak :is(.monthly-count, .monthly-label) { color: var(--link); font-weight: 700; }
+    .monthly-chart .chart-tooltip {
+      inset-block-start: 0;
+      inset-inline-start: 50%;
+      width: max-content;
+      transform: translateX(-50%);
+    }
+    .monthly-x-label { margin: 0.3rem 0 0; padding-inline-start: 2.85rem; text-align: center; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .methods { padding: 0.5rem 0 0.75rem; }
     .methods summary { margin-bottom: 0.45rem; color: var(--link); cursor: pointer; }
@@ -364,6 +443,8 @@
       .campus-axis-scale, .diverge-track, .campus-bar-track { grid-column: 1 / -1; }
       .campus-chart-value { grid-column: 2; grid-row: 1; }
       .diverge-row, .campus-bar-row { padding-block: 0.55rem 0.65rem; }
+      .monthly-chart { grid-template-columns: 1.65rem minmax(0, 1fr); }
+      .monthly-x-label { padding-inline-start: 2rem; }
     }
     @media (max-width: 800px) {
       .ticks span:nth-child(even) { visibility: hidden; }
@@ -373,6 +454,9 @@
     }
     @media (max-width: 430px) {
       .ticks span:nth-child(3) { visibility: hidden; }
+    }
+    @media (max-width: 360px) {
+      .monthly-label { font-size: 0.6rem; }
     }
   </style>
 </head>
@@ -393,6 +477,7 @@
           <li><a href="#q6">Q6. Campus property tax burden</a></li>
           <li><a href="#q7">Q7. City prices by bedroom count</a></li>
           <li><a href="#q8">Q8. Days on market by price range</a></li>
+          <li><a href="#q9">Q9. Monthly sales by city and year</a></li>
         </ul>
       </nav>
     </header>
@@ -591,6 +676,35 @@
           <ol id="q8-chart" class="price-chart" role="list"></ol>
         </figure>
       </section>
+
+      <section id="q9" class="panel" aria-labelledby="q9-heading">
+        <h2 id="q9-heading">Q9. For a selected city and year, how many sales were recorded in each month, January to December?</h2>
+        <p>Use all rows with a sale date. Identify the month with the most sales.</p>
+        <div class="monthly-controls">
+          <label>City
+            <select id="q9-city" disabled><option value="">Loading cities…</option></select>
+          </label>
+          <label>Year
+            <select id="q9-year" disabled><option value="">Loading years…</option></select>
+          </label>
+        </div>
+        <p id="q9-answer" class="answer" role="status" aria-atomic="true"></p>
+        <figure hidden>
+          <figcaption class="note">
+            <strong class="chart-title">Recorded sales by month</strong>
+            Counts sales by closing date across all prices.
+          </figcaption>
+          <div class="legend note monthly-key" hidden>
+            <span><i></i> Most sales</span>
+          </div>
+          <div class="note">Sales</div>
+          <div class="monthly-chart">
+            <div class="monthly-y-axis" aria-hidden="true"></div>
+            <ol id="q9-chart" class="monthly-bars" role="list"></ol>
+          </div>
+          <p class="note monthly-x-label">Month of sale</p>
+        </figure>
+      </section>
     </div>
   </main>
   <footer class="note">
@@ -624,7 +738,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=3").catch(error => {
+    import("./src/report.js?v=4").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

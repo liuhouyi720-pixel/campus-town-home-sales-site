@@ -1,6 +1,7 @@
 import { renderRankedBarChart } from "./campusBarChart.js?v=3";
 import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=3";
 import { renderMedianChangeChart } from "./divergingChart.js";
+import { renderMonthlySalesChart } from "./monthlySalesChart.js";
 import { priceChartScale, renderPriceChart } from "./priceChart.js?v=2";
 import { setupPriceRangeControl } from "./priceRangeControl.js";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
@@ -12,6 +13,7 @@ import { campusMedianDaysOnMarket } from "./questions/q5.js?v=3";
 import { campusTaxBurden } from "./questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js?v=2";
 import { cityDaysOnMarketByPrice, priceRangeSales } from "./questions/q8.js";
+import { monthlyCitySales, monthlySalesIndex } from "./questions/q9.js";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -258,6 +260,48 @@ function setupPriceRangeQuestion(rows) {
   });
 }
 
+function setupMonthlySalesQuestion(rows) {
+  const index = monthlySalesIndex(rows);
+  const city = document.getElementById("q9-city");
+  const year = document.getElementById("q9-year");
+  const answer = document.getElementById("q9-answer");
+  const chart = document.getElementById("q9-chart");
+  const figure = chart.closest("figure");
+
+  if (index.cities.length) {
+    city.replaceChildren(...index.cities.map(name => new Option(name, name)));
+    year.replaceChildren(...index.years.map(value => new Option(String(value), String(value))));
+    city.value = index.defaultCity;
+    year.value = index.defaultYear;
+  } else {
+    city.replaceChildren(new Option("No cities available", ""));
+    year.replaceChildren(new Option("No years available", ""));
+  }
+
+  function update() {
+    const result = monthlyCitySales(index, city.value, Number(year.value));
+    if (!city.value || !year.value) {
+      answer.textContent = "The dataset contains no sales with a valid sale date.";
+    } else if (result.total === 0) {
+      answer.textContent = `No sales were recorded in ${city.value} in ${year.value}. Total sales for this city and year were 0.`;
+    } else {
+      const peak = names.format(result.peaks);
+      const verb = result.peaks.length === 1 ? "had the most sales" : "tied for the most sales";
+      const saleCount = count => `${formatCount(count)} ${count === 1 ? "sale" : "sales"}`;
+      answer.textContent = `In ${city.value} in ${year.value}, ${peak} ${verb} at ${saleCount(result.peakCount)}${result.peaks.length === 1 ? "" : " each"}. Total recorded sales for the year were ${formatCount(result.total)}.`;
+    }
+
+    figure.querySelector(".monthly-key").hidden = result.peakCount === 0;
+    renderMonthlySalesChart(chart, result);
+    figure.hidden = false;
+  }
+
+  city.addEventListener("change", update);
+  year.addEventListener("change", update);
+  update();
+  city.disabled = year.disabled = !index.cities.length;
+}
+
 async function loadReport() {
   const status = document.getElementById("status");
   status.textContent = "Loading the home sales data…";
@@ -293,6 +337,7 @@ async function loadReport() {
     renderRankedBarChart(document.getElementById("campus-tax-chart"), q6, "tax");
     setupBedroomQuestion(dataset.rows);
     setupPriceRangeQuestion(dataset.rows);
+    setupMonthlySalesQuestion(dataset.rows);
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;

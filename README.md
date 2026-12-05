@@ -35,7 +35,8 @@ shows how city mean-price rankings move when the valid-price scope is applied,
 compares 2024 and 2025 median prices by campus area, and ranks campus areas by
 median days on market and property tax burden. Q7 compares city medians and sale
 counts for a selected number of bedrooms. Q8 compares city medians for days on
-market over an interactive sale price range.
+market over an interactive sale price range. Q9 shows recorded sales by month
+for a selected city and year.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
@@ -68,6 +69,11 @@ Cities with no matching sales remain visible with a count of zero.
 Q8 starts at $200,000 to $500,000 and allows any inclusive whole-dollar bounds
 within the valid-price scope. Both price fields and the slider control the same
 range. Sales also need a valid nonnegative listing-to-contract interval.
+
+Q9 uses every row with a valid closing date, regardless of sale price. The
+default selection uses the latest year with sales in all twelve months and the
+city with the most recorded sales in that year. Every month remains visible,
+including months with zero recorded sales.
 
 ## How the report loads
 
