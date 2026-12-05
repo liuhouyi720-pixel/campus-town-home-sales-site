@@ -1,7 +1,7 @@
 import { renderCampusBarChart } from "./campusBarChart.js";
 import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
 import { renderMedianChangeChart } from "./divergingChart.js";
-import { renderPriceChart } from "./priceChart.js";
+import { priceChartScale, renderPriceChart } from "./priceChart.js";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
 import { highestMedianPrice } from "./questions/q1.js";
 import { largestMeanMedianGap } from "./questions/q2.js";
@@ -9,6 +9,7 @@ import { compareMeanPriceRanks } from "./questions/q3.js";
 import { compareCampusMedians } from "./questions/q4.js";
 import { campusMedianDaysOnMarket } from "./questions/q5.js";
 import { campusTaxBurden } from "./questions/q6.js";
+import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -182,6 +183,46 @@ function renderTaxBurdenAnswer({ count, ranking, unranked }) {
     : "";
 }
 
+function setupBedroomQuestion(rows) {
+  const select = document.getElementById("bedroom-count");
+  const answer = document.getElementById("bedroom-answer");
+  const chart = document.getElementById("bedroom-chart");
+  const axis = chart.closest("figure").querySelector(".axis-row");
+  const { choices, defaultBedrooms } = bedroomChoices(rows);
+
+  for (const bedrooms of choices) {
+    select.add(new Option(formatCount(bedrooms), String(bedrooms)));
+  }
+  select.disabled = !choices.length;
+  if (choices.length) select.value = String(defaultBedrooms);
+
+  function update() {
+    const bedrooms = select.value === "" ? null : Number(select.value);
+    const result = medianPricesByBedrooms(rows, bedrooms);
+    const lowest = result.ranking[0];
+    if (bedrooms === null) {
+      answer.textContent = "No integer bedroom counts are available.";
+    } else if (!lowest) {
+      answer.textContent = `No sales with exactly ${formatCount(bedrooms)} ${bedrooms === 1 ? "bedroom" : "bedrooms"} meet the valid-price rule.`;
+    } else {
+      const cities = lowest.items;
+      const saleCount = count => `${formatCount(count)} ${count === 1 ? "sale" : "sales"}`;
+      const description = `the lowest median sale price for ${formatCount(bedrooms)}-bedroom homes at ${formatPrice(lowest.value)}`;
+      const summary = cities.length === 1
+        ? `${cities[0].label} has ${description}, based on ${saleCount(cities[0].count)}.`
+        : `${names.format(cities.map(city => city.label))} tie for ${description}. The qualifying counts are ${names.format(cities.map(city => `${city.label} (${saleCount(city.count)})`))}.`;
+      answer.textContent = summary + otherTies(result.ranking);
+    }
+
+    axis.hidden = result.count === 0;
+    const scale = priceChartScale(result.ranking.at(-1)?.value ?? 0);
+    renderPriceChart(chart, result, scale, { showCount: true });
+  }
+
+  select.addEventListener("change", update);
+  update();
+}
+
 async function loadReport() {
   const status = document.getElementById("status");
   status.textContent = "Loading the home sales data…";
@@ -201,7 +242,7 @@ async function loadReport() {
     const q6 = campusTaxBurden(dataset.rows);
     const highestPrice = Math.max(...q2.ranking.flatMap(({ items }) => items.flatMap(city => [city.median, city.mean])),
       ...q2.unranked.flatMap(city => [city.median, city.mean]), q1.ranking[0]?.value ?? 0);
-    const scale = Math.max(200_000, Math.ceil(highestPrice / 200_000) * 200_000);
+    const scale = priceChartScale(highestPrice);
 
     renderMedianAnswer(q1);
     const highlightGapLeader = renderGapAnswer(q2);
@@ -215,6 +256,7 @@ async function loadReport() {
     renderCampusBarChart(document.getElementById("campus-days-chart"), q5, "days");
     renderTaxBurdenAnswer(q6);
     renderCampusBarChart(document.getElementById("campus-tax-chart"), q6, "tax");
+    setupBedroomQuestion(dataset.rows);
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;

@@ -165,6 +165,20 @@ export function rankBy(items, valueFor, { ascending = false, compare = (a, b) =>
   return ranks;
 }
 
+export function rankCityMedians(rows, eligibleRows, { ascending = false } = {}) {
+  const eligibleByCity = groupBy(eligibleRows, cityKey);
+  const cities = [...new Set(rows.map(cityKey))].sort().map(label => {
+    const sales = eligibleByCity.get(label) ?? [];
+    return { label, median: median(sales.map(row => row.sale_price)), count: sales.length };
+  });
+
+  return {
+    count: eligibleRows.length,
+    ranking: rankBy(cities, city => city.median, { ascending }),
+    unranked: cities.filter(city => city.median === null)
+  };
+}
+
 function* csvRows(csv) {
   const text = csv.replace(/^\uFEFF/, "");
   const fieldPattern = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n?|\n|$)/y;

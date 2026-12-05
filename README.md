@@ -33,7 +33,8 @@ The report compares valid-price medians across all cities, ranks cities by
 how far their unfiltered mean sale price exceeds their median in percentage terms,
 shows how city mean-price rankings move when the valid-price scope is applied,
 compares 2024 and 2025 median prices by campus area, and ranks campus areas by
-median days on market and property tax burden.
+median days on market and property tax burden. Q7 compares city medians and sale
+counts for a selected number of bedrooms.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
@@ -58,6 +59,10 @@ Q6 adds up annual property tax and sale price on the same qualifying sales in
 each campus area, then divides the tax total by the price total. It applies the
 valid-price scope and includes annual tax amounts strictly greater than zero and
 strictly below 10% of the sale price.
+
+Q7 uses the exact recorded bedroom count and the valid-price scope. The selector
+lists every integer bedroom count in the CSV and starts at the most common one.
+Cities with no matching sales remain visible with a count of zero.
 
 ## How the report loads
 

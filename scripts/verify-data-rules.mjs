@@ -11,6 +11,7 @@ import { compareMeanPriceRanks } from "../src/questions/q3.js";
 import { compareCampusMedians } from "../src/questions/q4.js";
 import { campusMedianDaysOnMarket } from "../src/questions/q5.js";
 import { campusTaxBurden } from "../src/questions/q6.js";
+import { bedroomChoices, medianPricesByBedrooms } from "../src/questions/q7.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
@@ -241,4 +242,35 @@ assert.deepEqual(taxExtrema, [
   ["Purdue University", 8_969_536, 1_423_523_850, 4_405, "0.63%"]
 ]);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q6.");
+const bedroomSales = [
+  ["Town", "IL", 3, 10_000], ["Town", "IL", 3, 20_000], ["Town", "IL", 4, 500_000],
+  ["Town", "IA", 3, 15_000], ["Town", "IA", 3, 9_999], ["Town", "IA", 3.5, 20_000],
+  ["Other", "IA", 7, 5_000_001], ["Other", "IA", 4, 5_000_000]
+].map(([city, state, beds, sale_price]) => ({ city, state, beds, sale_price }));
+assert.deepEqual(bedroomChoices(bedroomSales), { choices: [3, 4, 7], defaultBedrooms: 3 });
+assert.deepEqual(bedroomChoices([{ beds: null }]), { choices: [], defaultBedrooms: undefined });
+const bedroomComparison = medianPricesByBedrooms(bedroomSales, 3);
+assert.equal(bedroomComparison.count, 3);
+assert.deepEqual(bedroomComparison.ranking[0].items, [
+  { label: "Town, IA", median: 15_000, count: 1 },
+  { label: "Town, IL", median: 15_000, count: 2 }
+]);
+assert.deepEqual(bedroomComparison.unranked, [{ label: "Other, IA", median: null, count: 0 }]);
+const bedroomEmpty = medianPricesByBedrooms(bedroomSales, 7);
+assert.equal(bedroomEmpty.count, 0);
+assert.deepEqual(bedroomEmpty.ranking, []);
+assert.equal(bedroomEmpty.unranked.length, 3);
+assert.equal(medianPricesByBedrooms(bedroomSales, 4).ranking.at(-1).value, 5_000_000);
+assert.equal(medianPricesByBedrooms(bedroomSales, 3.5).count, 0);
+
+assert.deepEqual(bedroomChoices(dataset.rows), {
+  choices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 30, 31, 34],
+  defaultBedrooms: 3
+});
+const q7 = medianPricesByBedrooms(dataset.rows, 3);
+assert.equal(q7.count, 17_028);
+assert.deepEqual(q7.ranking[0].items, [{ label: "Champaign, IL", median: 215_000, count: 1_106 }]);
+assert.equal(q7.ranking.flatMap(({ items }) => items).length, 18);
+assert.equal(medianPricesByBedrooms(dataset.rows, 34).unranked.length, 17);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q7.");
