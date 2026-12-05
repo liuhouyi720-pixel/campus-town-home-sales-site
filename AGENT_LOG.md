@@ -23,3 +23,16 @@ Copy this outline for each entry:
 - **Asked:** "push the chart update to `main`  "
 - **Agent produced:** Pulled remote `main`, confirmed it still contained the initial placeholder, and restored the saved chart-and-table update for publication. Placed the chart above the table on all screen sizes. Both views show whole-dollar median prices.
 - **Checked or changed:** Rechecked all 18 medians and eligible counts against the read-only SQLite dataset, confirmed chart/table order and whole-dollar formatting in Chromium, and checked that only the site, its generation script, and documentation changed. The earlier assumption that remote `main` already contained another chart was disproved by pulling and inspecting its initial commit. The original dataset files and publishing workflow were preserved.
+
+## 2026-12-04: Report valid-price medians and unfiltered mean–median gaps
+
+- **Asked:** “Turn index.html into a report page for the college-town home sales data. For now, answer only these two questions, each in its own section with a written answer and a chart:”
+
+  > Q1. Which city has the highest median sale price? Show the median sale price of every city.
+  >
+  > Q2. Using all rows (no price rule), which city's mean sale price is furthest above its median, as a percent of the median? Show the mean and median of every city, and explain in one or two sentences what causes the largest gap.
+  >
+  > Rules: a valid price is a sale_price from $10,000 to $5,000,000, inclusive, and Q1 uses valid prices only. City means city and state together, for example "Champaign, IL". Compute every number from data/college_town_home_sales.csv in the page.
+
+- **Agent produced:** A two-question report that calculates both answers and charts in the browser from the original CSV. The report finds Davis, CA has the highest valid-price median and Athens, GA has the largest unfiltered percentage gap.
+- **Checked or changed:** An independent Python calculation matched every displayed city statistic. Chromium checks covered narrow and wide layouts, quoted CSV fields, inclusive endpoints, city/state grouping, and a failed CSV request.
