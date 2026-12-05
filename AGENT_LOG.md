@@ -36,3 +36,9 @@ Copy this outline for each entry:
 
 - **Agent produced:** A two-question report that calculates both answers and charts in the browser from the original CSV. The report finds Davis, CA has the highest valid-price median and Athens, GA has the largest unfiltered percentage gap.
 - **Checked or changed:** An independent Python calculation matched every displayed city statistic. Chromium checks covered narrow and wide layouts, quoted CSV fields, inclusive endpoints, city/state grouping, and a failed CSV request.
+
+## 2026-12-04: Add a light and dark mode toggle
+
+- **Asked:** “I merged that pull request. Next, add a light and dark mode toggle at the top of the page. Make sure the charts stay readable in both modes. When you are done, commit the changes and open a pull request into main.”
+- **Agent produced:** A header toggle that follows the device preference until the reader chooses a mode and remembers that choice on reload. Both charts use theme-specific colors, and the second chart's legend identifies each bar by position.
+- **Checked or changed:** Verified keyboard activation, saved preferences, device preference changes, and operation with browser storage blocked. In both themes, tested layout widths from 320 to 1440 pixels, measured chart label and bar contrast, and checked that both charts still show all 18 cities.
