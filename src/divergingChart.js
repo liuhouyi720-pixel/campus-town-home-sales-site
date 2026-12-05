@@ -17,7 +17,7 @@ export function renderMedianChangeChart(chart, { ranking, unranked }) {
     for (const campus of items) {
       const { label, median_2024, median_2025, difference, pct_change } = campus;
       const row = document.createElement("li");
-      row.className = "chart-row diverge-grid diverge-row";
+      row.className = "chart-row campus-chart-grid diverge-row";
       if (rank === 1 && pct_change > 0) row.classList.add("chart-leader");
       if (tied) row.classList.add("chart-tie");
 
@@ -47,7 +47,7 @@ export function renderMedianChangeChart(chart, { ranking, unranked }) {
 
       const changeText = pct_change === null ? "Unavailable" : formatSignedPercent(pct_change);
       const value = document.createElement("span");
-      value.className = "chart-value diverge-value";
+      value.className = "chart-value campus-chart-value diverge-value";
       value.textContent = changeText;
       row.append(campusLabel, track, value);
 

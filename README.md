@@ -32,7 +32,8 @@ Don't edit any of the five dataset files. Your site needs only the CSV file. The
 The report compares valid-price medians across all cities, ranks cities by
 how far their unfiltered mean sale price exceeds their median in percentage terms,
 shows how city mean-price rankings move when the valid-price scope is applied,
-and compares 2024 and 2025 median sale prices by campus area using valid prices.
+compares 2024 and 2025 median prices by campus area, and ranks campus areas by
+median days on market.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
@@ -48,6 +49,10 @@ use all reported numeric prices. The questions group by city and state and retai
 separate listing IDs at repeated addresses. For even-sized groups, the median is
 the average of the middle two values. Exact ties share a rank, and rank changes
 equal the all-sales rank minus the valid-price rank.
+
+Q5 uses valid-price sales with a valid listing date and contract date. It
+counts same-day contracts as zero days and excludes intervals where the contract
+predates listing. The source CSV contains no negative intervals.
 
 ## How the report loads
 

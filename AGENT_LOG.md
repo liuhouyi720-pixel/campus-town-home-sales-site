@@ -55,3 +55,9 @@ Copy this outline for each entry:
 - **Asked:** “Q4. For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which campus areas had a decrease?”
 - **Agent produced:** A static card using the shared price scope, closing year, and median rules. The written answer names the largest increase and every decrease. The diverging chart shows all campus areas with a common zero baseline and tooltips for both medians, the dollar difference, and the percent change.
 - **Checked or changed:** Compared all 11 campus areas against an independent calculation from the CSV and checked the chart in both themes with mouse, keyboard, and touch.
+
+## 2026-12-04: Compare median days on market by campus area
+
+- **Asked:** “Q5. For each campus area, what is the median days on market? Which campus area is the slowest (highest median), and which is the fastest (lowest median)?”
+- **Agent produced:** A static card with the slowest campus and all four campuses tied for fastest. The chart shows each campus median and the number of eligible sales.
+- **Checked or changed:** An independent calculation matched the campus medians and sample sizes and confirmed that the source contains no negative intervals. Verification also covered same-day contracts, missing or invalid dates, and the exclusion of a contract date that predates listing.
