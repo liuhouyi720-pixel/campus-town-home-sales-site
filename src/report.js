@@ -1,4 +1,5 @@
-import { formatCount, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
+import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
+import { renderDaysChart } from "./daysChart.js";
 import { renderMedianChangeChart } from "./divergingChart.js";
 import { renderPriceChart } from "./priceChart.js";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
@@ -6,6 +7,7 @@ import { highestMedianPrice } from "./questions/q1.js";
 import { largestMeanMedianGap } from "./questions/q2.js";
 import { compareMeanPriceRanks } from "./questions/q3.js";
 import { compareCampusMedians } from "./questions/q4.js";
+import { campusMedianDaysOnMarket } from "./questions/q5.js";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -117,6 +119,38 @@ function renderCampusChangeAnswer({ ranking, unranked }) {
     : "";
 }
 
+function renderDaysOnMarketAnswer({ count, ranking, unranked }, negativeDomCount) {
+  const slowest = ranking[0];
+  const fastest = ranking.at(-1);
+  let answer = "No campus area had eligible sales with a valid listing-to-contract interval.";
+  if (slowest && fastest) {
+    const slowestNames = names.format(slowest.items.map(campus => campus.label));
+    const fastestNames = names.format(fastest.items.map(campus => campus.label));
+    if (slowest === fastest) {
+      answer = slowest.items.length === 1
+        ? `Only ${slowestNames} had an eligible median, at ${formatDays(slowest.value)}.`
+        : `${slowestNames} tied for both fastest and slowest at ${formatDays(slowest.value)}.`;
+    } else {
+      const slowestVerb = slowest.items.length === 1 ? "was slowest" : "tied for slowest";
+      const fastestVerb = fastest.items.length === 1 ? "was fastest" : "tied for fastest";
+      answer = `${slowestNames} ${slowestVerb} at ${formatDays(slowest.value)}. ${fastestNames} ${fastestVerb} at ${formatDays(fastest.value)}.`;
+    }
+  }
+  document.getElementById("campus-days-answer").textContent = answer + otherTies(ranking.slice(0, -1));
+
+  const dates = negativeDomCount === 0
+    ? "The source CSV contains no negative intervals."
+    : `The source CSV contains ${formatCount(negativeDomCount)} negative ${negativeDomCount === 1 ? "interval" : "intervals"}.`;
+  document.getElementById("campus-days-scope").textContent =
+    `Uses ${formatCount(count)} valid-price sales with valid listing and contract dates. Same-day contracts count as zero days. Negative intervals are excluded. ${dates}`;
+
+  const missing = document.getElementById("campus-days-missing");
+  missing.hidden = !unranked.length;
+  missing.textContent = unranked.length
+    ? `Median days on market was unavailable for ${names.format(unranked.map(campus => campus.label))} because no sales met both rules.`
+    : "";
+}
+
 async function loadReport() {
   const status = document.getElementById("status");
   status.textContent = "Loading the home sales data…";
@@ -125,13 +159,14 @@ async function loadReport() {
     if (!response.ok) throw new Error(`CSV request failed with status ${response.status}.`);
 
     const dataset = parseSalesCsv(await response.text());
-    verifyDataset(dataset);
+    const { negativeDomCount } = verifyDataset(dataset);
 
     // Static questions always receive the complete dataset.
     const q1 = highestMedianPrice(dataset.rows);
     const q2 = largestMeanMedianGap(dataset.rows);
     const q3 = compareMeanPriceRanks(dataset.rows);
     const q4 = compareCampusMedians(dataset.rows);
+    const q5 = campusMedianDaysOnMarket(dataset.rows);
     const highestPrice = Math.max(...q2.ranking.flatMap(({ items }) => items.flatMap(city => [city.median, city.mean])),
       ...q2.unranked.flatMap(city => [city.median, city.mean]), q1.ranking[0]?.value ?? 0);
     const scale = Math.max(200_000, Math.ceil(highestPrice / 200_000) * 200_000);
@@ -144,6 +179,8 @@ async function loadReport() {
     renderRankChart(document.getElementById("rank-chart"), q3);
     renderCampusChangeAnswer(q4);
     renderMedianChangeChart(document.getElementById("campus-change-chart"), q4);
+    renderDaysOnMarketAnswer(q5, negativeDomCount);
+    renderDaysChart(document.getElementById("campus-days-chart"), q5);
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;

@@ -204,12 +204,14 @@ export function parseSalesCsv(csv) {
 
 export function verifyDataset({ columns, rows }) {
   assertSchema(columns);
+  const observedDays = rows.map(daysOnMarket).filter(Number.isFinite);
   const stats = {
     rowCount: rows.length,
     validPriceCount: rowsForQuestion(rows).length,
     universityCount: new Set(rows.map(campusKey)).size,
     cityCount: new Set(rows.map(cityKey)).size,
-    validDomCount: rows.filter(row => daysOnMarket(row) !== null).length,
+    validDomCount: observedDays.length,
+    negativeDomCount: observedDays.filter(days => days < 0).length,
     columns: [...columns]
   };
 

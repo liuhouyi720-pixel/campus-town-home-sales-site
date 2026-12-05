@@ -9,11 +9,13 @@ import { highestMedianPrice } from "../src/questions/q1.js";
 import { largestMeanMedianGap } from "../src/questions/q2.js";
 import { compareMeanPriceRanks } from "../src/questions/q3.js";
 import { compareCampusMedians } from "../src/questions/q4.js";
+import { campusMedianDaysOnMarket } from "../src/questions/q5.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
-const { rowCount, validPriceCount, universityCount, cityCount, validDomCount, columns } = verifyDataset(dataset);
+const { rowCount, validPriceCount, universityCount, cityCount, validDomCount, negativeDomCount, columns } = verifyDataset(dataset);
 assert.deepEqual([rowCount, validPriceCount, universityCount, cityCount, validDomCount], [35_442, 35_371, 11, 18, 28_042]);
+assert.equal(negativeDomCount, 0);
 assert.deepEqual(columns, SALES_COLUMNS);
 assert.equal(new Set(dataset.rows.map(listingKey)).size, rowCount);
 assert.equal(dataset.rows.filter(row => row.address_street === "456 E Beaver Ave" && cityKey(row) === "State College, PA").length, 10);
@@ -164,4 +166,38 @@ assert.deepEqual(q4.ranking.filter(({ value }) => value.fraction < 0).flatMap(({
   ["The University of North Carolina at Chapel Hill", 745_000, 710_500, -34_500 / 745_000]
 ]);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q4.");
+const daysSales = [
+  ["A", 10_000, "2025-03-09", "2025-03-09"],
+  ["A", 5_000_000, "2025-03-08", "2025-03-11"],
+  ["A", 400_000, "2025-03-08", "2025-03-07"],
+  ["A", 400_000, "", "2025-03-10"],
+  ["A", 400_000, "2025-02-29", "2025-03-01"],
+  ["A", 5_000_001, "2025-03-08", "2025-03-08"],
+  ["B", 400_000, "2025-03-08", "2025-03-09"],
+  ["B", 400_000, "2025-03-08", "2025-03-10"],
+  ["C", 400_000, "2025-03-08", "2025-03-20"],
+  ["D", 9_999, "2025-03-08", "2025-03-08"]
+].map(([university, sale_price, list_date, contract_date]) => ({
+  university, sale_price, list_date, contract_date, sale_date: "2026-01-01"
+}));
+const campusDays = campusMedianDaysOnMarket(daysSales);
+assert.equal(campusDays.count, 5);
+assert.deepEqual(campusDays.ranking.map(({ value, items }) => [value, items.map(({ label, count }) => [label, count])]),
+  [[12, [["C", 1]]], [1.5, [["A", 2], ["B", 2]]]]);
+assert.deepEqual(campusDays.unranked, [{ label: "D", median: null, count: 0 }]);
+
+const q5 = campusMedianDaysOnMarket(dataset.rows);
+assert.equal(q5.count, 28_028);
+assert.equal(q5.unranked.length, 0);
+assert.equal(q5.ranking.flatMap(({ items }) => items).length, 11);
+assert.equal(q5.ranking[0].value, 27);
+assert.deepEqual(q5.ranking[0].items.map(({ label, count }) => [label, count]), [["University of Georgia", 2_278]]);
+assert.equal(q5.ranking.at(-1).value, 7);
+assert.deepEqual(q5.ranking.at(-1).items.map(({ label, count }) => [label, count]), [
+  ["University of Illinois Urbana-Champaign", 2_868],
+  ["University of Michigan", 2_448],
+  ["University of Virginia", 2_049],
+  ["University of Wisconsin-Madison", 4_628]
+]);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q5.");
