@@ -1,4 +1,4 @@
-# Median home sale prices by college town
+# College-town home sales report
 
 ## Start here (delete this section before you submit)
 
@@ -15,7 +15,7 @@ This repository is your starting point for the Home Sales case. It already holds
 
 | Path | What it is |
 |---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
+| `index.html` | The home sales price report. |
 | `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
 | `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
 | `docs/data_description_sheet.md` | What every column means, and five problems in the data |
@@ -28,9 +28,9 @@ Don't edit any of the five dataset files. Your site needs only the CSV file. The
 
 ## What this site is for
 
-Compare median home sale prices across all 18 cities in the dataset. `index.html`
-shows every city in a bar chart and a table, with full prices rounded to whole US
-dollars and eligible sale counts in the table.
+The report compares valid-price medians across all cities and ranks cities by
+how far their unfiltered mean sale price exceeds their median in percentage terms.
+Each question has a written answer and a horizontal bar chart.
 
 ## Live site
 
@@ -38,26 +38,22 @@ https://your-username.github.io/your-repo-name/
 
 ## Data notes
 
-City/state medians use sales of $1,000 or more, following the description sheet:
-35,438 sales are included and 4 are excluded. High prices remain included.
-Repeated addresses are kept as separate sales. For even-sized groups, the median
-is the average of the middle two prices; half dollars round up for display.
-No calculations depend on home type, property size, or listing dates.
+The median ranking uses sales from $10,000 to $5,000,000, inclusive. The
+mean–median comparison uses every row, including unusually high and low reported
+prices. Both questions group by city and state and retain separate sales at
+repeated addresses. For even-sized groups, the median is the average of the middle
+two prices.
 
-## Refreshing the medians
+## How the report loads
 
-The committed page works as plain HTML, with no build step. To regenerate its
-summary, chart, and table from the original CSV, a maintainer can run
-`python scripts/update_city_medians.py` from the repository root using Python 3.
-The script uses only the standard library and never changes the dataset files.
-Commit the updated `index.html` along with changes to the script. To review the
-result, open `index.html` directly in a browser; all chart and table values are
-included in the HTML.
+Open the published GitHub Pages site in a browser with JavaScript enabled.
+`index.html` fetches the original CSV and calculates the answers and charts in
+the browser each time it loads. GitHub Pages serves the committed files directly.
 
 ## Tools we used
 
-Codex; plain HTML and CSS; Python's standard library for median generation.
-Verification used an independent SQLite query and Chromium through Playwright.
+Codex, plain HTML, CSS, and JavaScript. Verification used Python's CSV and
+statistics modules and Chromium through Playwright.
 
 ## Citation
 
