@@ -34,7 +34,8 @@ how far their unfiltered mean sale price exceeds their median in percentage term
 shows how city mean-price rankings move when the valid-price scope is applied,
 compares 2024 and 2025 median prices by campus area, and ranks campus areas by
 median days on market and property tax burden. Q7 compares city medians and sale
-counts for a selected number of bedrooms.
+counts for a selected number of bedrooms. Q8 compares city medians for days on
+market over an interactive sale price range.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
@@ -63,6 +64,10 @@ strictly below 10% of the sale price.
 Q7 uses the exact recorded bedroom count and the valid-price scope. The selector
 lists every integer bedroom count in the CSV and starts at the most common one.
 Cities with no matching sales remain visible with a count of zero.
+
+Q8 starts at $200,000 to $500,000 and allows any inclusive whole-dollar bounds
+within the valid-price scope. Both price fields and the slider control the same
+range. Sales also need a valid nonnegative listing-to-contract interval.
 
 ## How the report loads
 

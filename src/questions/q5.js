@@ -1,12 +1,11 @@
-import { campusKey, daysOnMarket, median, rankBy, rowsForQuestion } from "../dataRules.js";
+import { campusKey, eligibleDaysOnMarket, median, rankBy, rowsForQuestion } from "../dataRules.js?v=3";
 
 export function campusMedianDaysOnMarket(rows) {
   const byCampus = new Map([...new Set(rows.map(campusKey))].sort().map(label => [label, []]));
   let count = 0;
   for (const row of rowsForQuestion(rows)) {
-    const days = daysOnMarket(row);
-    // A contract before listing is invalid. A same-day contract counts as zero.
-    if (!Number.isFinite(days) || days < 0) continue;
+    const days = eligibleDaysOnMarket(row);
+    if (days === null) continue;
     byCampus.get(campusKey(row)).push(days);
     count += 1;
   }

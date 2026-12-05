@@ -35,10 +35,10 @@ function element(tag, className, text) {
   return node;
 }
 
-export function renderCampusBarChart(chart, { ranking, unranked }, metric) {
+export function renderRankedBarChart(chart, { ranking, unranked = [] }, metric, { ascending = false, showCount = false } = {}) {
   const { valueFor, formatTick, formatValue, step, high, low, both, details } = metrics[metric];
-  const highest = ranking[0];
-  const lowest = ranking.at(-1);
+  const highest = ascending ? ranking.at(-1) : ranking[0];
+  const lowest = ascending ? ranking[0] : ranking.at(-1);
   const maximum = highest ? valueFor(highest.items[0]) : 0;
   const scale = Math.max(step, Math.ceil(maximum / step) * step);
   const tickLabels = chart.closest("figure").querySelectorAll(".campus-bar-ticks span");
@@ -49,10 +49,10 @@ export function renderCampusBarChart(chart, { ranking, unranked }, metric) {
   for (const group of [...ranking, { rank: null, items: unranked }]) {
     const { rank, items } = group;
     const tied = rank !== null && items.length > 1;
-    const extreme = group === highest || group === lowest;
+    const extreme = group === lowest || (!ascending && group === highest);
     let distinction = tied ? `Tied for rank ${rank}` : "";
     if (extreme) {
-      const label = highest === lowest ? both : group === highest ? high : low;
+      const label = !ascending && highest === lowest ? both : group === lowest ? low : high;
       distinction = tied ? `${label} (tie)` : label;
     }
 
@@ -61,12 +61,13 @@ export function renderCampusBarChart(chart, { ranking, unranked }, metric) {
       if (extreme) row.classList.add("chart-leader");
       if (tied) row.classList.add("chart-tie");
       if (group === lowest) row.classList.add("campus-bar-low", `${metric}-${low.toLowerCase()}`);
-      if (group === highest) row.classList.add("campus-bar-high", `${metric}-${high.toLowerCase()}`);
+      if (!ascending && group === highest) row.classList.add("campus-bar-high", `${metric}-${high.toLowerCase()}`);
 
       const label = element("div", "campus-bar-label");
       const trigger = element("button", "city", campus.label);
       trigger.type = "button";
       label.append(trigger);
+      if (showCount) label.append(element("span", "sale-count", `${formatCount(campus.count)} ${campus.count === 1 ? "sale" : "sales"}`));
       if (distinction) label.append(element("span", "gap tie-label", distinction));
 
       const track = element("div", `bar-track campus-bar-track ${metric}-track`);

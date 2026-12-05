@@ -1,15 +1,17 @@
-import { renderCampusBarChart } from "./campusBarChart.js";
-import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=2";
+import { renderRankedBarChart } from "./campusBarChart.js?v=3";
+import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=3";
 import { renderMedianChangeChart } from "./divergingChart.js";
 import { priceChartScale, renderPriceChart } from "./priceChart.js?v=2";
+import { setupPriceRangeControl } from "./priceRangeControl.js";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
 import { highestMedianPrice } from "./questions/q1.js?v=2";
 import { largestMeanMedianGap } from "./questions/q2.js";
 import { compareMeanPriceRanks } from "./questions/q3.js";
 import { compareCampusMedians } from "./questions/q4.js";
-import { campusMedianDaysOnMarket } from "./questions/q5.js";
+import { campusMedianDaysOnMarket } from "./questions/q5.js?v=3";
 import { campusTaxBurden } from "./questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js?v=2";
+import { cityDaysOnMarketByPrice, priceRangeSales } from "./questions/q8.js";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -227,6 +229,35 @@ function setupBedroomQuestion(rows) {
   select.disabled = !choices.length;
 }
 
+function setupPriceRangeQuestion(rows) {
+  const sales = priceRangeSales(rows);
+  const answer = document.getElementById("q8-answer");
+  const chart = document.getElementById("q8-chart");
+  const figure = chart.closest("figure");
+
+  setupPriceRangeControl(document.getElementById("q8-price-range"), (minPrice, maxPrice) => {
+    const { ranking } = cityDaysOnMarketByPrice(sales, minPrice, maxPrice);
+    const shortest = ranking[0];
+    const range = `${formatPrice(minPrice)} to ${formatPrice(maxPrice)}`;
+    if (!shortest) {
+      answer.textContent = `No sales from ${range} have a valid listing-to-contract interval.`;
+      figure.hidden = true;
+      renderRankedBarChart(chart, { ranking }, "days", { ascending: true, showCount: true });
+      return;
+    }
+
+    const saleCount = count => `${formatCount(count)} ${count === 1 ? "sale" : "sales"}`;
+    const cities = shortest.items;
+    const medianDays = formatDays(shortest.value);
+    const summary = cities.length === 1
+      ? `${cities[0].label} has the shortest median days on market at ${medianDays}, based on ${saleCount(cities[0].count)}.`
+      : `${names.format(cities.map(city => city.label))} tie for the shortest median days on market at ${medianDays}. The qualifying counts are ${names.format(cities.map(city => `${city.label} (${saleCount(city.count)})`))}.`;
+    answer.textContent = summary + otherTies(ranking);
+    renderRankedBarChart(chart, { ranking }, "days", { ascending: true, showCount: true });
+    figure.hidden = false;
+  });
+}
+
 async function loadReport() {
   const status = document.getElementById("status");
   status.textContent = "Loading the home sales data…";
@@ -257,10 +288,11 @@ async function loadReport() {
     renderCampusChangeAnswer(q4);
     renderMedianChangeChart(document.getElementById("campus-change-chart"), q4);
     renderDaysOnMarketAnswer(q5, negativeDomCount);
-    renderCampusBarChart(document.getElementById("campus-days-chart"), q5, "days");
+    renderRankedBarChart(document.getElementById("campus-days-chart"), q5, "days");
     renderTaxBurdenAnswer(q6);
-    renderCampusBarChart(document.getElementById("campus-tax-chart"), q6, "tax");
+    renderRankedBarChart(document.getElementById("campus-tax-chart"), q6, "tax");
     setupBedroomQuestion(dataset.rows);
+    setupPriceRangeQuestion(dataset.rows);
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;
