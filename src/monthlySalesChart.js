@@ -8,7 +8,7 @@ function element(tag, className, text) {
   return node;
 }
 
-export function renderMonthlySalesChart(chart, { bars, peakCount }) {
+export function renderSalesColumns(chart, { bars, peakCount }) {
   const step = Math.max(2, 10 ** Math.floor(Math.log10(Math.max(1, peakCount))));
   const scale = Math.max(step, Math.ceil(peakCount * 1.12 / step) * step);
   const axis = chart.closest("figure").querySelector(".monthly-y-axis");

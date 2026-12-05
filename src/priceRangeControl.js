@@ -1,5 +1,48 @@
 import { formatPrice, MAX_SALE_PRICE, MIN_SALE_PRICE } from "./dataRules.js?v=3";
 
+function setPriceBounds(inputs) {
+  for (const input of inputs) {
+    input.min = MIN_SALE_PRICE;
+    input.max = MAX_SALE_PRICE;
+  }
+}
+
+export function setupBudgetControl(control, initialBudget, onBudgetChange) {
+  const input = control.querySelector("#q10-budget");
+  const slider = control.querySelector("#q10-budget-slider");
+  const error = control.querySelector("#q10-budget-error");
+  let budget;
+  setPriceBounds([input, slider]);
+  control.querySelector("#q10-budget-floor").textContent = formatPrice(MIN_SALE_PRICE);
+  control.querySelector("#q10-budget-ceiling").textContent = formatPrice(MAX_SALE_PRICE);
+
+  function apply(value) {
+    const changed = budget !== value;
+    budget = value;
+    if (input.valueAsNumber !== budget) input.value = budget;
+    slider.value = budget;
+    slider.setAttribute("aria-valuetext", formatPrice(budget));
+    input.removeAttribute("aria-invalid");
+    error.hidden = true;
+    if (changed) onBudgetChange(budget);
+  }
+
+  input.addEventListener("input", () => {
+    if (input.value !== "" && input.validity.valid) {
+      apply(input.valueAsNumber);
+    } else {
+      input.setAttribute("aria-invalid", "true");
+      error.textContent = `Enter a whole-dollar budget from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}. Results still use ${formatPrice(budget)}.`;
+      error.hidden = false;
+    }
+  });
+  input.addEventListener("blur", () => {
+    if (!error.hidden) apply(budget);
+  });
+  slider.addEventListener("input", () => apply(slider.valueAsNumber));
+  apply(initialBudget);
+}
+
 export function setupPriceRangeControl(control, onRangeChange) {
   const minInput = control.querySelector("#q8-min-price");
   const maxInput = control.querySelector("#q8-max-price");
@@ -11,10 +54,7 @@ export function setupPriceRangeControl(control, onRangeChange) {
   let minPrice;
   let maxPrice;
 
-  for (const input of [minInput, maxInput, minThumb, maxThumb]) {
-    input.min = MIN_SALE_PRICE;
-    input.max = MAX_SALE_PRICE;
-  }
+  setPriceBounds([minInput, maxInput, minThumb, maxThumb]);
   control.querySelector("#q8-range-floor").textContent = formatPrice(MIN_SALE_PRICE);
   control.querySelector("#q8-range-ceiling").textContent = formatPrice(MAX_SALE_PRICE);
 
