@@ -38,7 +38,7 @@ counts for a selected number of bedrooms. Q8 compares city medians for days on
 market over an interactive sale price range. Q9 shows recorded sales by month
 for a selected city and year. Q10 shows the distance-to-campus distribution for
 sales that match a campus area, maximum budget, and minimum bedroom count.
-Each question has a calculated answer and an interactive chart.
+Each question has a calculated answer and an interactive chart. The exploration panel provides its own filters, campus map, comparisons, and sortable city table.
 
 ## Live site
 
@@ -99,6 +99,14 @@ Static question modules use the full dataset through `rowsForQuestion` in
 for them. The exploration filters belong outside the static cards. Each interactive
 card should pass its own control values to its calculation and refresh its written
 answer and chart together.
+
+## Audit
+
+The [audit checklist and verified answers](docs/audit.md) record the grading checks.
+Maintainers can run `python3 scripts/audit-calculations.py` for the independent
+CSV cross-check and `python3 scripts/audit-interface.py` for the Chromium checks
+with Playwright installed. Exploration URLs restore the place, closing year,
+exact bedroom count, price bounds, and selected home features.
 
 ## Tools we used
 

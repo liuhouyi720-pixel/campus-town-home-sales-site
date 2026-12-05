@@ -62,7 +62,7 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main, footer { max-width: 67rem; margin: 0 auto; padding: 0 1.5rem; }
+    main { max-width: 67rem; margin: 0 auto; padding: 0 1.5rem; }
     header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 1rem; padding: 3.5rem 0 1.5rem; }
     h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
     h1 { margin: 0 0 1.25rem; font-size: clamp(2.4rem, 6vw, 4.25rem); letter-spacing: -0.045em; }
@@ -338,8 +338,8 @@
     }
     .price-range-thumb:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--link); outline-offset: 3px; }
     .price-range-thumb:focus-visible::-moz-range-thumb { outline: 2px solid var(--link); outline-offset: 3px; }
-    .thumbs-overlap #q8-min-thumb { transform: translateY(-0.55rem); }
-    .thumbs-overlap #q8-max-thumb { transform: translateY(0.55rem); }
+    .thumbs-overlap .price-range-thumb:nth-of-type(1) { transform: translateY(-0.55rem); }
+    .thumbs-overlap .price-range-thumb:nth-of-type(2) { transform: translateY(0.55rem); }
     .price-range-limits { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
     .price-range-error { margin: 0.5rem 0 0; color: var(--text); font-size: 0.875rem; }
     .monthly-controls {
@@ -442,12 +442,70 @@
     .histogram-key i { width: 0; height: 0.9rem; margin-inline: 0.3rem; border-left: 2px dashed var(--mean); border-radius: 0; }
     .histogram-ticks { grid-column: 2; margin-top: 0.25rem; }
     .histogram-chart .ticks.histogram-ticks span { visibility: visible; }
+    .explore-filters { min-width: 0; margin: 0; }
+    .explore-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+    .explore-selects label, .compare-card label { min-width: 0; font-weight: 600; }
+    .explore-selects select, .compare-card select {
+      display: block; width: 100%; min-width: 0; min-height: 2.75rem; margin-top: 0.25rem;
+      padding: 0.3rem 0.45rem; border: 1px solid var(--muted); border-radius: 0.35rem;
+      background: var(--surface); color: var(--text); font: inherit;
+    }
+    .explore-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+    .explore-actions button {
+      min-height: 2.75rem; padding: 0.35rem 0.75rem; border: 1px solid var(--muted);
+      border-radius: 0.35rem; background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+    }
+    #explore-price-range { margin: 1rem 0; }
+    #explore h3, #insights h3 { margin: 1.75rem 0 0.45rem; font-size: 1.2rem; }
+    .explore-stats { display: grid; gap: 0.55rem; margin: 0; }
+    .explore-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .explore-stats div { padding: 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; background: var(--page); }
+    .explore-stats dt { color: var(--muted); font-size: 0.8rem; }
+    .explore-stats dd { margin: 0.2rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .campus-map { margin-top: 0; }
+    .map-view { position: relative; max-width: 54rem; margin: 0.7rem auto; aspect-ratio: 972 / 575; }
+    .map-view img, .map-leaders, .map-markers {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    }
+    [data-theme="dark"] .map-view img { filter: brightness(0.37) saturate(0.8); }
+    .map-leaders line { stroke: var(--muted); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+    .map-marker {
+      position: absolute; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; padding: 0;
+      transform: translate(-50%, -50%); pointer-events: auto; border: 1px solid var(--link); border-radius: 50%;
+      color: var(--link); background: var(--surface); font: 700 0.7rem/1 system-ui, sans-serif; cursor: pointer;
+    }
+    .map-marker:hover, .map-marker:focus-visible { z-index: 1; }
+    .map-marker[aria-pressed="true"] { background: var(--link); color: var(--surface); }
+    .map-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.25rem 0.6rem; }
+    .map-key-button {
+      min-height: 2rem; padding: 0.2rem 0.35rem; border: 0; border-radius: 0.2rem; background: transparent;
+      color: var(--link); font: inherit; text-align: left; cursor: pointer;
+    }
+    .map-key-button[aria-pressed="true"], .map-key-button:hover { background: var(--leader); text-decoration: underline; }
+    .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .compare-card { padding: 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; }
+    .compare-card select { margin-bottom: 0.65rem; }
+    .explore-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.88rem; }
+    .explore-table caption { text-align: left; color: var(--muted); margin-bottom: 0.6rem; }
+    .explore-table :is(th, td) { padding: 0.42rem 0.25rem; border-bottom: 1px solid var(--line); text-align: right; }
+    .explore-table th:first-child { width: 25%; text-align: left; overflow-wrap: anywhere; }
+    .explore-table th:nth-child(2) { width: 12%; }
+    .explore-table td { font-variant-numeric: tabular-nums; }
+    .explore-table button {
+      width: 100%; padding: 0; border: 0; color: var(--link); background: transparent;
+      text-align: inherit; font: inherit; font-weight: 700; cursor: pointer;
+    }
+    .explore-table button:hover { text-decoration: underline; }
+    .explore-table th[aria-sort] { background: var(--leader); }
+    @media (max-width: 600px) {
+      .explore-selects, .explore-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .explore-selects label:first-child { grid-column: 1 / -1; }
+      .explore-table { font-size: 0.69rem; }
+      .explore-table :is(th, td) { padding-inline: 0.12rem; overflow-wrap: anywhere; }
+    }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .methods { padding: 0.5rem 0 0.75rem; }
-    .methods summary { margin-bottom: 0.45rem; color: var(--link); cursor: pointer; }
-    footer p { padding: 0.5rem 0 1.75rem; }
     @media (max-width: 720px) {
-      main, footer { padding-inline: 0.75rem; }
+      main { padding-inline: 0.75rem; }
       header { grid-template-columns: minmax(0, 1fr); row-gap: 0.75rem; padding-top: 1.25rem; }
       header h1 { margin-bottom: 0.15rem; }
       .theme-toggle { grid-row: 1; }
@@ -495,6 +553,7 @@
       </button>
       <nav aria-label="Report questions">
         <ul>
+          <li><a href="#explore">Explore sales</a></li>
           <li><a href="#q1">Q1. Highest median</a></li>
           <li><a href="#q2">Q2. Largest mean–median gap</a></li>
           <li><a href="#q3">Q3. Changes in mean price rank</a></li>
@@ -505,6 +564,8 @@
           <li><a href="#q8">Q8. Days on market by price range</a></li>
           <li><a href="#q9">Q9. Monthly sales by city and year</a></li>
           <li><a href="#q10">Q10. Distance to campus by budget</a></li>
+          <li><a href="#methods">Data &amp; Methods</a></li>
+          <li><a href="#insights">Insights</a></li>
         </ul>
       </nav>
     </header>
@@ -512,6 +573,83 @@
     <p id="status" role="status">Enable JavaScript to calculate the report from the source CSV.</p>
 
     <div id="report" hidden>
+      <section id="explore" class="panel" aria-labelledby="explore-heading">
+        <h2 id="explore-heading">Explore home sales</h2>
+        <form id="explore-filters" class="explore-filters">
+          <div class="explore-selects">
+            <label>Place <select name="place"></select></label>
+            <label>Sale year <select name="year"></select></label>
+            <label>Bedrooms (exact) <select name="beds"></select></label>
+            <label>Garage <select name="garage"></select></label>
+            <label>Basement <select name="basement"></select></label>
+            <label>Fireplace <select name="fireplace"></select></label>
+          </div>
+          <fieldset id="explore-price-range" class="price-range-control" disabled>
+            <legend class="sr-only">Exploration sale price range in US dollars</legend>
+            <div class="price-range-inputs">
+              <label>Minimum price ($)
+                <input id="explore-min-price" type="number" step="1" inputmode="numeric" aria-describedby="explore-range-error">
+              </label>
+              <label>Maximum price ($)
+                <input id="explore-max-price" type="number" step="1" inputmode="numeric" aria-describedby="explore-range-error">
+              </label>
+            </div>
+            <div class="price-range-slider">
+              <div class="price-range-track" aria-hidden="true"></div>
+              <input id="explore-min-thumb" class="price-range-thumb" type="range" step="1" aria-label="Minimum price slider">
+              <input id="explore-max-thumb" class="price-range-thumb" type="range" step="1" aria-label="Maximum price slider">
+            </div>
+            <div class="price-range-limits" aria-hidden="true"><span id="explore-range-floor"></span><span id="explore-range-ceiling"></span></div>
+            <p id="explore-range-error" class="price-range-error" role="status" hidden></p>
+          </fieldset>
+          <div class="explore-actions">
+            <button id="explore-reset" type="button">Reset filters</button>
+            <a id="explore-link" href="#explore">Link to these filters</a>
+          </div>
+        </form>
+        <dl class="explore-stats explore-kpis"><div><dt>Sales</dt><dd data-stat="count">—</dd></div><div><dt>Median sale price</dt><dd data-stat="price">—</dd></div><div><dt>Median days on market</dt><dd data-stat="days">—</dd></div><div><dt>Median campus distance</dt><dd data-stat="miles">—</dd></div></dl>
+        <p id="explore-empty" role="status" hidden>No sales match the current filters.</p>
+
+        <h3>Campus area map</h3>
+        <figure class="campus-map">
+          <figcaption class="note">Select a marker or campus name to filter these results. Markers represent the center of recorded sale locations. Selected place <strong id="selected-map-place"></strong>.</figcaption>
+          <div class="map-view">
+            <img src="src/us-states.svg" alt="">
+            <svg class="map-leaders" viewBox="0 0 972 575" aria-hidden="true"></svg>
+            <div class="map-markers" aria-label="Campus area markers"></div>
+          </div>
+          <div class="map-key" aria-label="Campus area map key"></div>
+        </figure>
+
+        <h3>Compare two places</h3>
+        <p class="note">Both places use the same year, bedrooms, price, and home-feature filters.</p>
+        <div class="compare-grid">
+          <div class="compare-card">
+            <label>First place <select data-compare-place></select></label>
+            <dl class="explore-stats"><div><dt>Sales</dt><dd data-stat="count">—</dd></div><div><dt>Median sale price</dt><dd data-stat="price">—</dd></div><div><dt>Median days on market</dt><dd data-stat="days">—</dd></div><div><dt>Median campus distance</dt><dd data-stat="miles">—</dd></div></dl>
+          </div>
+          <div class="compare-card">
+            <label>Second place <select data-compare-place></select></label>
+            <dl class="explore-stats"><div><dt>Sales</dt><dd data-stat="count">—</dd></div><div><dt>Median sale price</dt><dd data-stat="price">—</dd></div><div><dt>Median days on market</dt><dd data-stat="days">—</dd></div><div><dt>Median campus distance</dt><dd data-stat="miles">—</dd></div></dl>
+          </div>
+        </div>
+
+        <h3>Sales by city</h3>
+        <table class="explore-table">
+          <caption>City summaries under the active filters. Select a heading to sort.</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" data-sort="city">City <span aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" data-sort="count">Sales <span aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" data-sort="price">Median price <span aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" data-sort="days">Median days <span aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" data-sort="miles">Median miles <span aria-hidden="true"></span></button></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
       <section id="q1" class="panel" aria-labelledby="q1-heading">
         <h2 id="q1-heading">Q1. Which city has the highest median sale price?</h2>
         <p id="median-answer" class="answer"></p>
@@ -691,7 +829,7 @@
         <figure hidden>
           <figcaption class="note">
             <strong class="chart-title">Median days on market by city within the selected price range</strong>
-            Both price endpoints are included. The chart shows cities with eligible sales, ordered from shortest median to longest.
+            Both price endpoints are included. Cities are ordered from shortest median to longest, followed by cities with no qualifying sales.
           </figcaption>
           <div class="campus-chart-grid axis-row">
             <span class="axis-city">City</span>
@@ -772,20 +910,28 @@
           <p class="note monthly-x-label histogram-x-label">Distance to campus (miles)</p>
         </figure>
       </section>
+      <section id="methods" class="panel" aria-labelledby="methods-heading">
+        <h2 id="methods-heading">Data &amp; Methods</h2>
+        <p id="price-scope"></p>
+        <p>Each listing ID identifies one sale. Sales with shared street addresses remain separate. Cities combine city and state, and campus areas use the exact recorded nearest university.</p>
+        <p>Sale year and month come from the closing date. Days on market measures calendar days from listing to contract in UTC. Both dates must be valid. Same-day contracts count as zero, and reversed intervals are excluded. Campus distance is measured in straight-line miles.</p>
+        <p>For an even sample, the median is the average of the two middle values. Q2 measures the mean's percentage difference from the median using all prices. Q3 compares the all-price and valid-price mean rankings. Rank 1 is highest, identical values share a rank, and rank movement is the unfiltered rank minus the filtered rank. Q4 divides the change in median by its 2024 value.</p>
+        <p>Q6 sums annual tax and sale price for the same sales, using a tax greater than zero and strictly below 10% of the sale price. Q7 uses an exact bedroom count. Q8 uses inclusive price limits and valid days on market. Q9 counts every sale with a valid closing date and includes zero-sale months. Q10 uses an inclusive maximum budget and minimum bedroom count.</p>
+        <p>Exploration uses the valid-price scope and applies its filters to the summary cards and city table. Comparisons use the same filters with each chosen place. Unknown home features include blank or unreported values. All ten question cards use their own scopes and controls. Prices display as whole dollars. Percentages, days, and miles display to one decimal place. Rankings and ties use values before display rounding.</p>
+        <p><cite>College-town home sales dataset, version 1.0 (2026)</cite>. University of Illinois–Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. <a href="docs/data_description_sheet.md">Data description</a> · <a href="data/college_town_home_sales.csv" download>Download the CSV</a></p>
+        <p class="note">Map boundaries from the US Census Bureau's 2017 cartographic boundaries, via <a href="https://github.com/topojson/us-atlas">US Atlas</a>.</p>
+      </section>
+
+      <section id="insights" class="panel" aria-labelledby="insights-heading">
+        <h2 id="insights-heading">Insights</h2>
+        <h3>Data quality</h3>
+        <p id="data-quality-insight"></p>
+        <h3>Working with a coding agent</h3>
+        <p>The first Q7 deployment exposed a gap in local testing. A browser that had cached the previous JavaScript could display the new question with empty controls. Reproducing the problem with a warm cache led to versioned module URLs. Verifying the calculations against the raw CSV and testing deployed-style navigation cover different kinds of mistakes.</p>
+        <p class="note"><a href="AGENT_LOG.md">Project agent log</a></p>
+      </section>
     </div>
   </main>
-  <footer class="note">
-    <details class="methods">
-      <summary>Data and methods</summary>
-      <p id="price-scope"></p>
-      <p>Each sale is keyed by its listing ID, so sales at the same street address are retained. Cities combine city and state. Campus areas use the recorded university.</p>
-      <p>Days on market counts calendar days from listing to contract for sales with both dates available. Sale year and month come from the closing date.</p>
-    </details>
-    <p>Source: College-town home sales dataset, version 1.0 (2026).
-      <a href="docs/data_description_sheet.md">Data description</a> ·
-      <a href="data/college_town_home_sales.csv" download>Download the CSV</a>
-    </p>
-  </footer>
 
   <script>
     const themeToggle = document.getElementById("theme-toggle");
@@ -805,7 +951,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=5").catch(error => {
+    import("./src/report.js?v=6").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

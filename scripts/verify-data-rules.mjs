@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   SALES_COLUMNS, campusKey, cityKey, daysOnMarket, formatDays, formatMetric, formatMiles,
-  formatPercent, formatPrice, formatTaxBurden, groupBy, hasValidAnnualTax, isValidPrice, listingKey, mean, median, parseSalesCsv,
+  formatPercent, formatPrice, groupBy, hasValidAnnualTax, isValidPrice, listingKey, mean, median, parseSalesCsv,
   rankBy, rowsForQuestion, salePeriod, verifyDataset
 } from "../src/dataRules.js";
 import { highestMedianPrice } from "../src/questions/q1.js";
@@ -239,10 +239,10 @@ assert.equal(q6.count, 34_683);
 assert.equal(q6.unranked.length, 0);
 assert.equal(q6.ranking.flatMap(({ items }) => items).length, 11);
 const taxExtrema = [q6.ranking[0], q6.ranking.at(-1)].map(({ items: [campus] }) =>
-  [campus.label, campus.totalTax, campus.totalPrice, campus.count, formatTaxBurden(campus.tax_burden_pct)]);
+  [campus.label, campus.totalTax, campus.totalPrice, campus.count, formatPercent(campus.tax_burden_pct)]);
 assert.deepEqual(taxExtrema, [
-  ["University of Illinois Urbana-Champaign", 19_456_633, 1_008_225_786, 3_636, "1.93%"],
-  ["Purdue University", 8_969_536, 1_423_523_850, 4_405, "0.63%"]
+  ["University of Illinois Urbana-Champaign", 19_456_633, 1_008_225_786, 3_636, "1.9%"],
+  ["Purdue University", 8_969_536, 1_423_523_850, 4_405, "0.6%"]
 ]);
 
 const bedroomSales = [
@@ -296,12 +296,13 @@ assert.deepEqual(exactRange.ranking[0].items, [
   { label: "Town, IL", median: 1.5, count: 2 }
 ]);
 assert.equal(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 250_000, 250_000).count, 2);
-assert.deepEqual(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 202_000, 202_000), { count: 0, ranking: [] });
+assert.equal(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 202_000, 202_000).ranking.length, 0);
 assert.equal(cityDaysOnMarketByPrice(eligiblePriceRangeFixture, 5_000_001, 5_000_001).count, 0);
 
 const q8 = cityDaysOnMarketByPrice(priceRangeSales(dataset.rows), 200_000, 500_000);
 assert.equal(q8.count, 15_898);
 assert.equal(q8.ranking.flatMap(({ items }) => items).length, 17);
+assert.deepEqual(q8.unranked, [{ label: "Pittsboro, NC", median: null, count: 0 }]);
 assert.deepEqual(q8.ranking[0].items, [
   { label: "Champaign, IL", median: 6, count: 1_051 },
   { label: "Madison, WI", median: 6, count: 2_863 }

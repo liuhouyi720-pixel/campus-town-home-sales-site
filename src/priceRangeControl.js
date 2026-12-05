@@ -43,20 +43,20 @@ export function setupBudgetControl(control, initialBudget, onBudgetChange) {
   apply(initialBudget);
 }
 
-export function setupPriceRangeControl(control, onRangeChange) {
-  const minInput = control.querySelector("#q8-min-price");
-  const maxInput = control.querySelector("#q8-max-price");
-  const minThumb = control.querySelector("#q8-min-thumb");
-  const maxThumb = control.querySelector("#q8-max-thumb");
+export function setupPriceRangeControl(control, onRangeChange, { prefix = "q8", initial = [200_000, 500_000] } = {}) {
+  const minInput = control.querySelector(`#${prefix}-min-price`);
+  const maxInput = control.querySelector(`#${prefix}-max-price`);
+  const minThumb = control.querySelector(`#${prefix}-min-thumb`);
+  const maxThumb = control.querySelector(`#${prefix}-max-thumb`);
   const slider = control.querySelector(".price-range-slider");
-  const error = control.querySelector("#q8-range-error");
+  const error = control.querySelector(`#${prefix}-range-error`);
   const domain = MAX_SALE_PRICE - MIN_SALE_PRICE;
   let minPrice;
   let maxPrice;
 
   setPriceBounds([minInput, maxInput, minThumb, maxThumb]);
-  control.querySelector("#q8-range-floor").textContent = formatPrice(MIN_SALE_PRICE);
-  control.querySelector("#q8-range-ceiling").textContent = formatPrice(MAX_SALE_PRICE);
+  control.querySelector(`#${prefix}-range-floor`).textContent = formatPrice(MIN_SALE_PRICE);
+  control.querySelector(`#${prefix}-range-ceiling`).textContent = formatPrice(MAX_SALE_PRICE);
 
   function applyRange(minimum, maximum) {
     const changed = minimum !== minPrice || maximum !== maxPrice;
@@ -109,6 +109,7 @@ export function setupPriceRangeControl(control, onRangeChange) {
   }
   minThumb.addEventListener("input", () => applyRange(Math.min(minThumb.valueAsNumber, maxPrice), maxPrice));
   maxThumb.addEventListener("input", () => applyRange(minPrice, Math.max(maxThumb.valueAsNumber, minPrice)));
-  applyRange(200_000, 500_000);
+  applyRange(...initial);
   control.disabled = false;
+  return applyRange;
 }

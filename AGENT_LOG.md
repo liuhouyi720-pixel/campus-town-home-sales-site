@@ -97,3 +97,9 @@ Copy this outline for each entry:
 - **Asked:** “Q10. For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus (miles_to_campus), and how many sales meet the conditions?”
 - **Agent produced:** Campus and bedroom selectors, a synced budget slider and numeric field, and a histogram with an exact median reference line.
 - **Checked or changed:** Compared filtered counts, medians, and histogram bins with an independent calculation. Tested both budget controls, tooltip interaction, no-match results, and desktop and mobile layouts in both themes.
+
+## 2026-12-05: Audit the complete report and exploration features
+
+- **Asked:** “Perform a comprehensive, strict rule-check audit of the entire College-Town Home Sales web application against every grading rule, analytical question requirement, and required site feature below.”
+- **Agent produced:** An exploration panel with a campus-area map, shareable filters, comparison, and sorting. The audit also aligned display precision, completed the methods and insights, and retained zero-sale cities in Q8.
+- **Checked or changed:** Recalculated all ten answers from the raw CSV and verified the interface in Chromium across mobile and desktop widths. The [audit checklist](docs/audit.md) records the findings, fixes, and exact answers.

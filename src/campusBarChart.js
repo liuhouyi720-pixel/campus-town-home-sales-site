@@ -1,5 +1,5 @@
 import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
-import { formatCount, formatDays, formatMetric, formatPrice, formatTaxBurden } from "./dataRules.js";
+import { formatCount, formatDays, formatMetric, formatPercent, formatPrice } from "./dataRules.js?v=6";
 
 const metrics = {
   days: {
@@ -15,8 +15,8 @@ const metrics = {
   },
   tax: {
     valueFor: campus => campus.tax_burden_pct,
-    formatTick: formatTaxBurden,
-    formatValue: formatTaxBurden,
+    formatTick: formatPercent,
+    formatValue: formatPercent,
     step: 0.005,
     high: "Highest", low: "Lowest", both: "Highest and lowest",
     details: (campus, value) => [
