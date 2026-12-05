@@ -8,6 +8,7 @@ import {
 import { highestMedianPrice } from "../src/questions/q1.js";
 import { largestMeanMedianGap } from "../src/questions/q2.js";
 import { compareMeanPriceRanks } from "../src/questions/q3.js";
+import { compareCampusMedians } from "../src/questions/q4.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
@@ -131,4 +132,36 @@ assert.deepEqual(q3.cities.filter(city => city.rank_change).map(city => [
   city.label, city.unfiltered_rank, city.filtered_rank, city.rank_change
 ]), [["Athens, GA", 9, 11, -2], ["Madison, WI", 10, 9, 1], ["State College, PA", 11, 10, 1]]);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q3.");
+const campusSales = [
+  ["A", "2024-01-01", 10_000], ["A", "2024-12-31", 10_001], ["A", "2025-01-01", 20_001],
+  ["A", "2024-01-02", 9_999], ["A", "2025-01-02", 5_000_001], ["A", "2023-12-31", 800_000],
+  ["B", "2024-02-29", 25_000], ["B", "2025-02-28", 50_000],
+  ["C", "2024-02-01", 100_000], ["C", "2025-02-01", 75_000],
+  ["D", "2024-02-01", 100_000], ["D", "2025-02-29", 99_000],
+  ["E", "2024-02-01", 5_000_000], ["E", "2025-02-01", 5_000_000]
+].map(([university, sale_date, sale_price]) => {
+  const row = { university, sale_date, sale_price, list_date: "2023-11-01" };
+  return { ...row, ...salePeriod(row) };
+});
+const campusComparison = compareCampusMedians(campusSales);
+assert.deepEqual(campusComparison.ranking.map(({ rank, items, value }) => [
+  rank, items.map(campus => campus.label), value.fraction
+]), [[1, ["A", "B"], 1], [3, ["E"], 0], [4, ["C"], -0.25]]);
+assert.deepEqual(campusComparison.unranked.map(({ label, median_2025, pct_change }) =>
+  [label, median_2025, pct_change]), [["D", null, null]]);
+assert.equal(campusComparison.ranking[0].items[0].median_2024, 10_000.5);
+
+const q4 = compareCampusMedians(dataset.rows);
+assert.equal(q4.ranking.flatMap(({ items }) => items).length, 11);
+assert.equal(q4.unranked.length, 0);
+const leader = q4.ranking[0].items[0];
+assert.deepEqual([leader.label, leader.median_2024, leader.median_2025, leader.pct_change],
+  ["University of Illinois Urbana-Champaign", 245_000, 263_500, 18_500 / 245_000]);
+assert.deepEqual(q4.ranking.filter(({ value }) => value.fraction < 0).flatMap(({ items }) => items.map(campus => [
+  campus.label, campus.median_2024, campus.median_2025, campus.pct_change
+])), [
+  ["University of California, Davis", 900_000, 885_000, -15_000 / 900_000],
+  ["The University of North Carolina at Chapel Hill", 745_000, 710_500, -34_500 / 745_000]
+]);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q4.");

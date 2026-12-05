@@ -229,6 +229,35 @@
     }
     .slope-plot .chart-tooltip { z-index: 3; inset-inline-start: 0; width: min(24rem, 72vw); max-width: none; }
     .slope-right .chart-tooltip { inset-inline-start: auto; inset-inline-end: 0; }
+    .diverge-grid {
+      display: grid;
+      grid-template-columns: minmax(12rem, 1.15fr) minmax(0, 2fr) minmax(5rem, auto);
+      align-items: center;
+      column-gap: 0.8rem;
+    }
+    .diverge-ticks { display: grid; grid-template-columns: repeat(3, 1fr); font-variant-numeric: tabular-nums; }
+    .diverge-ticks :nth-child(2) { text-align: center; font-weight: 700; }
+    .diverge-ticks :last-child { text-align: right; }
+    .diverge-track {
+      position: relative;
+      height: 0.8rem;
+      border-inline: 1px solid var(--gridline);
+      background: var(--track);
+    }
+    .diverge-track::after {
+      content: "";
+      position: absolute;
+      inset-block: -0.22rem;
+      inset-inline-start: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--muted);
+    }
+    .diverge-bar { position: absolute; inset-block: 0; }
+    .diverge-bar.diverge-increase { inset-inline-start: 50%; border-start-end-radius: 0.2rem; border-end-end-radius: 0.2rem; }
+    .diverge-bar.diverge-decrease { inset-inline-end: 50%; border-start-start-radius: 0.2rem; border-end-start-radius: 0.2rem; }
+    .diverge-increase { background: var(--median); }
+    .diverge-decrease { background: var(--mean); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .methods { padding: 0.5rem 0 0.75rem; }
     .methods summary { margin-bottom: 0.45rem; color: var(--link); cursor: pointer; }
@@ -247,6 +276,10 @@
       .slope-headings, .slope-plot { grid-template-columns: minmax(0, 1fr) clamp(1.75rem, 15vw, 4.5rem) minmax(0, 1fr); }
       .slope-plot { --slope-row-height: 2.85rem; }
       .slope-city { font-size: 0.75rem; }
+      .diverge-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.5rem; }
+      .diverge-axis-scale, .diverge-track { grid-column: 1 / -1; }
+      .diverge-value { grid-column: 2; grid-row: 1; }
+      .diverge-row { padding-block: 0.55rem 0.65rem; }
     }
     @media (max-width: 800px) {
       .ticks span:nth-child(even) { visibility: hidden; }
@@ -268,6 +301,7 @@
           <li><a href="#q1">Q1. Highest median</a></li>
           <li><a href="#q2">Q2. Largest mean–median gap</a></li>
           <li><a href="#q3">Q3. Changes in mean price rank</a></li>
+          <li><a href="#q4">Q4. Campus median price changes</a></li>
         </ul>
       </nav>
     </header>
@@ -334,6 +368,32 @@
             <span>Valid prices rank</span>
           </div>
           <div id="rank-chart" class="slope-plot"></div>
+        </figure>
+      </section>
+
+      <section id="q4" class="panel" aria-labelledby="q4-heading">
+        <h2 id="q4-heading">Q4. For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which campus areas had a decrease?</h2>
+        <p id="campus-change-answer" class="answer"></p>
+        <p id="campus-decrease-summary"></p>
+        <ul id="campus-decreases" class="rank-changes" hidden></ul>
+        <p id="campus-change-missing" class="note" hidden></p>
+        <figure>
+          <figcaption class="note">
+            <strong class="chart-title">Change in median sale price by campus area</strong>
+            Compares 2024 and 2025 closing years using valid prices. Select a campus to see both medians and the dollar difference.
+          </figcaption>
+          <div class="legend note">
+            <span><i class="diverge-increase"></i> Increase</span>
+            <span><i class="diverge-decrease"></i> Decrease</span>
+          </div>
+          <div class="diverge-grid axis-row">
+            <span class="axis-city">Campus area</span>
+            <div class="diverge-axis-scale">
+              <span class="axis-title">Percent change in median sale price</span>
+              <div class="diverge-ticks" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <ol id="campus-change-chart" class="price-chart" role="list"></ol>
         </figure>
       </section>
     </div>

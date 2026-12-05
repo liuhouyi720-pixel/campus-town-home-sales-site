@@ -28,13 +28,17 @@ const expectedCounts = Object.freeze({
 
 const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const price = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const signedPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0, signDisplay: "exceptZero" });
 const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signedPercent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
 
 export const formatCount = value => integer.format(value);
 export const formatPrice = value => price.format(value);
+export const formatSignedPrice = value => signedPrice.format(value);
 export const formatMetric = value => decimal.format(value);
 export const formatPercent = fraction => percent.format(fraction);
+export const formatSignedPercent = fraction => signedPercent.format(fraction);
 export const formatDays = value => `${formatMetric(value)} days`;
 export const formatMiles = value => `${formatMetric(value)} miles`;
 

@@ -31,7 +31,8 @@ Don't edit any of the five dataset files. Your site needs only the CSV file. The
 
 The report compares valid-price medians across all cities, ranks cities by
 how far their unfiltered mean sale price exceeds their median in percentage terms,
-and shows how city mean-price rankings move when the valid-price scope is applied.
+shows how city mean-price rankings move when the valid-price scope is applied,
+and compares 2024 and 2025 median sale prices by campus area using valid prices.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
