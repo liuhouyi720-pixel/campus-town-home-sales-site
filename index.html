@@ -5,30 +5,101 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-town home sales report</title>
   <link rel="icon" href="data:,">
+  <script>
+    const themeKey = "college-town-report-theme";
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    let savedTheme;
+
+    try {
+      const stored = localStorage.getItem(themeKey);
+      if (stored === "light" || stored === "dark") savedTheme = stored;
+    } catch {
+      // The toggle still works on this page when storage is unavailable.
+    }
+
+    function applyTheme() {
+      const theme = savedTheme ?? (systemTheme.matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+      document.getElementById("theme-toggle")?.setAttribute("aria-pressed", theme === "dark");
+    }
+
+    applyTheme();
+  </script>
   <style>
     :root {
       color-scheme: light;
       font-family: system-ui, sans-serif;
-      color: #172d35;
-      background: #f4f6f3;
+      color: var(--text);
+      background: var(--page);
       line-height: 1.55;
+      --text: #172d35;
+      --page: #f4f6f3;
+      --surface: #fff;
       --muted: #496066;
+      --link: #185d53;
       --line: #dce4e0;
+      --leader: #eaf4f0;
+      --track: #f5f7f6;
+      --gridline: #c7d4cf;
       --median: #247268;
       --mean: #a05222;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --text: #e5efea;
+      --page: #111a1b;
+      --surface: #192426;
+      --muted: #b2c5c0;
+      --link: #91d4c1;
+      --line: #354a48;
+      --leader: #203a35;
+      --track: #263638;
+      --gridline: #506664;
+      --median: #67c9b4;
+      --mean: #eea875;
     }
     * { box-sizing: border-box; }
     body { margin: 0; }
     main, footer { max-width: 67rem; margin: 0 auto; padding: 0 1.5rem; }
-    header { padding: 3.5rem 0 1.5rem; }
+    header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 1rem; padding: 3.5rem 0 1.5rem; }
     h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
     h1 { margin: 0 0 1.25rem; font-size: clamp(2.4rem, 6vw, 4.25rem); letter-spacing: -0.045em; }
     h2 { margin: 0 0 1rem; font-size: clamp(1.55rem, 3.7vw, 2.35rem); letter-spacing: -0.025em; }
     p { margin: 0 0 1rem; }
-    a { color: #185d53; text-underline-offset: 0.2em; }
+    a { color: var(--link); text-underline-offset: 0.2em; }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+    .theme-toggle:not([hidden]) { display: inline-flex; }
+    .theme-toggle {
+      justify-self: end;
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 2.75rem;
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--muted);
+      border-radius: 2rem;
+      background: var(--surface);
+      color: var(--text);
+      font: 600 0.875rem/1.2 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .theme-toggle:hover { background: var(--leader); }
+    .theme-switch { position: relative; width: 2.125rem; height: 1.25rem; border-radius: 1rem; background: var(--muted); }
+    .theme-switch::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 0.1875rem;
+      inset-inline-start: 0.1875rem;
+      width: 0.875rem;
+      height: 0.875rem;
+      border-radius: 50%;
+      background: var(--surface);
+    }
+    .theme-toggle[aria-pressed="true"] .theme-switch { background: var(--link); }
+    .theme-toggle[aria-pressed="true"] .theme-switch::after { inset-inline-start: 1.0625rem; }
+    nav { grid-column: 1 / -1; }
     nav ul { display: flex; flex-wrap: wrap; gap: 0.45rem 1.5rem; margin: 0; padding: 0; list-style: none; }
     nav a { font-weight: 600; }
-    .panel { margin-bottom: 1.25rem; padding: clamp(1rem, 3.5vw, 2.25rem); background: #fff; border: 1px solid var(--line); border-radius: 0.75rem; }
+    .panel { margin-bottom: 1.25rem; padding: clamp(1rem, 3.5vw, 2.25rem); background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; }
     .answer { max-width: 65ch; font-size: 1.125rem; }
     .note { color: var(--muted); font-size: 0.875rem; }
     figure { margin: 1.5rem 0 0; }
@@ -42,15 +113,15 @@
     .chart-grid { display: grid; grid-template-columns: 10.75rem minmax(0, 1fr); gap: 0.8rem; align-items: center; }
     .chart-row { padding: 0.5rem 0.6rem; border-top: 1px solid var(--line); }
     .chart-row:first-child { border-radius: 0.35rem 0.35rem 0 0; }
-    .chart-leader { background: #eaf4f0; }
+    .chart-leader { background: var(--leader); }
     .city { font-weight: 600; }
     .gap { display: block; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
     .series, .chart-axis { display: grid; grid-template-columns: minmax(0, 1fr) 7.25rem; gap: 0.65rem; align-items: center; }
     .series + .series { margin-top: 0.25rem; }
     .bar-track {
       height: 0.7rem;
-      background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 25%), #f5f7f6;
-      border-right: 1px solid var(--line);
+      background: repeating-linear-gradient(to right, var(--gridline) 0 1px, transparent 1px 25%), var(--track);
+      border-right: 1px solid var(--gridline);
     }
     .bar { display: block; height: 100%; border-radius: 0 0.2rem 0.2rem 0; }
     .chart-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -68,7 +139,9 @@
     footer p { padding: 0.5rem 0 1.75rem; }
     @media (max-width: 720px) {
       main, footer { padding-inline: 0.75rem; }
-      header { padding-top: 2rem; }
+      header { grid-template-columns: minmax(0, 1fr); row-gap: 0.75rem; padding-top: 1.25rem; }
+      header h1 { margin-bottom: 0.15rem; }
+      .theme-toggle { grid-row: 1; }
       .chart-grid { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
       .chart-axis { grid-column: 1; }
       .series, .chart-axis { grid-template-columns: minmax(0, 1fr) 6rem; gap: 0.4rem; }
@@ -82,6 +155,9 @@
   <main>
     <header>
       <h1>College-town home sales</h1>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+        Dark mode <span class="theme-switch" aria-hidden="true"></span>
+      </button>
       <nav aria-label="Report questions">
         <ul>
           <li><a href="#q1">Q1. Highest median</a></li>
@@ -112,8 +188,8 @@
         <figure>
           <figcaption class="note">Mean and median sale prices by city, ordered by percentage gap. Prices are in US dollars.</figcaption>
           <div class="legend note" aria-hidden="true">
-            <span><i class="legend-median"></i> Median</span>
-            <span><i class="legend-mean"></i> Mean</span>
+            <span><i class="legend-median"></i> Median (top)</span>
+            <span><i class="legend-mean"></i> Mean (bottom)</span>
           </div>
           <div class="chart-grid axis-row" aria-hidden="true"></div>
           <ol id="gap-chart" class="price-chart" role="list"></ol>
@@ -129,6 +205,20 @@
   </footer>
 
   <script>
+    const themeToggle = document.getElementById("theme-toggle");
+    themeToggle.addEventListener("click", () => {
+      savedTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      try {
+        localStorage.setItem(themeKey, savedTheme);
+      } catch {
+        // The current page already reflects the selected theme.
+      }
+    });
+    systemTheme.addEventListener("change", applyTheme);
+    applyTheme();
+    themeToggle.hidden = false;
+
     const minPrice = 10_000;
     const maxPrice = 5_000_000;
     const dataUrl = "data/college_town_home_sales.csv";
