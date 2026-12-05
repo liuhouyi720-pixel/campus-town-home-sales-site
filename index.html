@@ -464,13 +464,14 @@
       </section>
 
       <section id="q7" class="panel" aria-labelledby="q7-heading">
-        <h2 id="q7-heading">Q7. For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count.</h2>
+        <h2 id="q7-heading">Q7. For a selected number of bedrooms (exactly that number), which city has the lowest median sale price?</h2>
+        <p>Show every city's median sale price and number of sales for that bedroom count.</p>
         <div class="bedroom-control">
           <label for="bedroom-count">Number of bedrooms</label>
-          <select id="bedroom-count"></select>
+          <select id="bedroom-count" disabled><option value="">Loading bedroom counts…</option></select>
         </div>
         <p id="bedroom-answer" class="answer" role="status" aria-atomic="true"></p>
-        <figure>
+        <figure hidden>
           <figcaption class="note">
             <strong class="chart-title">City median sale prices and counts by bedroom count</strong>
             Uses valid-price sales with exactly the selected number of bedrooms. Cities are ordered from lowest median first, with cities that had no matching sales at the end.
@@ -514,6 +515,13 @@
     applyTheme();
     themeToggle.hidden = false;
   </script>
-  <script type="module" src="src/report.js"></script>
+  <script type="module">
+    const reportStatus = document.getElementById("status");
+    reportStatus.textContent = "Loading the home sales report…";
+    import("./src/report.js?v=2").catch(error => {
+      reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
+      console.error(error);
+    });
+  </script>
 </body>
 </html>

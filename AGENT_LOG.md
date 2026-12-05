@@ -73,3 +73,9 @@ Copy this outline for each entry:
 - **Asked:** “Q7. For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count.”
 - **Agent produced:** A bedroom selector that updates the written answer and chart together. The chart shows the median and qualifying sale count for every city, including cities with zero sales.
 - **Checked or changed:** Compared every bedroom option with an independent calculation and tested exact ties, zero-sale selections, and the layout at mobile and desktop widths in both themes.
+
+## 2026-12-05: Fix Q7 after publishing to GitHub Pages
+
+- **Asked:** “This section for Q7 have some display and interacting problem. It doesn't work normally on my computer after I deploy it through github. Fix it.”
+- **Agent produced:** Fresh URLs for the updated JavaScript, a bedroom selector that stays disabled until it has options, and a loading error message when the report module cannot start.
+- **Checked or changed:** Reproduced the blank card with current HTML and the previous release's JavaScript. Verified that a browser with those older files cached can load and use Q7 after the fix.
