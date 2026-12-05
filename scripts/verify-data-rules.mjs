@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  SALES_COLUMNS, campusKey, cityKey, daysOnMarket, formatDays, formatMetric, formatMiles,
+  formatPercent, formatPrice, groupBy, isValidPrice, listingKey, mean, median, parseSalesCsv,
+  rankBy, rowsForQuestion, salePeriod, verifyDataset
+} from "../src/dataRules.js";
+import { highestMedianPrice } from "../src/questions/q1.js";
+import { largestMeanMedianGap } from "../src/questions/q2.js";
+import { compareMeanPriceRanks } from "../src/questions/q3.js";
+
+const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
+const dataset = parseSalesCsv(csv);
+const { rowCount, validPriceCount, universityCount, cityCount, validDomCount, columns } = verifyDataset(dataset);
+assert.deepEqual([rowCount, validPriceCount, universityCount, cityCount, validDomCount], [35_442, 35_371, 11, 18, 28_042]);
+assert.deepEqual(columns, SALES_COLUMNS);
+assert.equal(new Set(dataset.rows.map(listingKey)).size, rowCount);
+assert.equal(dataset.rows.filter(row => row.address_street === "456 E Beaver Ave" && cityKey(row) === "State College, PA").length, 10);
+
+function csvLine(values) {
+  return values.map(value => `"${String(value ?? "").replaceAll('"', '""')}"`).join(",");
+}
+
+const sharedAddress = {
+  address_street: '10 "Main", St\nUnit A',
+  zipcode: "01234",
+  county_fips: "00123",
+  parcel_number: "00008",
+  university: "Exact Campus",
+  city: "Town",
+  list_date: "2025-03-08",
+  contract_date: "2025-03-10",
+  sale_date: "2025-04-02"
+};
+const records = [
+  { ...sharedAddress, listing_id: "001", state: "IL", sale_price: 10_000 },
+  { ...sharedAddress, listing_id: "002", state: "IL", sale_price: 5_000_000 },
+  { ...sharedAddress, listing_id: "003", state: "IA", sale_price: 9_999 },
+  { ...sharedAddress, listing_id: "004", state: "IA", sale_price: 5_000_001 }
+];
+const fixtureLines = records.map(record => csvLine(SALES_COLUMNS.map(column => record[column])));
+const fixture = parseSalesCsv(["\uFEFF" + csvLine(SALES_COLUMNS), ...fixtureLines].join("\r\n")).rows;
+assert.deepEqual(fixture.map(listingKey), ["001", "002", "003", "004"]);
+assert.deepEqual(fixture.map(row => row.address_street), Array(4).fill(sharedAddress.address_street));
+assert.deepEqual(fixture.map(isValidPrice), [true, true, false, false]);
+assert.equal(isValidPrice({ sale_price: "10000" }), false);
+assert.equal(isValidPrice({ sale_price: null }), false);
+assert.equal(isValidPrice({ sale_price: Infinity }), false);
+assert.equal(rowsForQuestion(fixture).length, 2);
+assert.equal(rowsForQuestion(fixture, { allPrices: true }).length, 4);
+assert.deepEqual([...groupBy(fixture, cityKey).keys()], ["Town, IL", "Town, IA"]);
+assert.deepEqual([...groupBy(fixture, campusKey).keys()], ["Exact Campus"]);
+assert.deepEqual([fixture[0].zipcode, fixture[0].county_fips, fixture[0].parcel_number], ["01234", "00123", "00008"]);
+assert.throws(() => parseSalesCsv([csvLine(SALES_COLUMNS), fixtureLines[0], fixtureLines[0]].join("\n")), /duplicate listing_id/);
+assert.throws(() => parseSalesCsv(SALES_COLUMNS.filter(column => column !== "tax_annual_amount").join(",")), /Unexpected CSV schema/);
+assert.throws(() => parseSalesCsv(SALES_COLUMNS.join(",") + ",extra"), /Unexpected CSV schema/);
+assert.throws(() => parseSalesCsv(SALES_COLUMNS.join(",") + "\na,b"), /Unexpected number of CSV fields/);
+
+assert.equal(daysOnMarket(fixture[0]), 2);
+assert.equal(daysOnMarket({ list_date: "2025-11-01", contract_date: "2025-11-03" }), 2);
+assert.equal(daysOnMarket({ list_date: "2024-02-29", contract_date: "2024-02-29" }), 0);
+assert.equal(daysOnMarket({ list_date: "2025-02-29", contract_date: "2025-03-02" }), null);
+assert.equal(daysOnMarket({ list_date: "", contract_date: "2025-03-02" }), null);
+assert.equal(daysOnMarket({ list_date: "2025-02-28", contract_date: "" }), null);
+assert.deepEqual([fixture[0].sale_year, fixture[0].sale_month], [2025, 4]);
+assert.deepEqual(salePeriod({ sale_date: "", contract_date: "2025-03-10" }), { sale_year: null, sale_month: null });
+assert.deepEqual(salePeriod({ sale_date: "2024-02-30" }), { sale_year: null, sale_month: null });
+
+const sample = [10, 1, 3, 4];
+assert.equal(median(sample), 3.5);
+assert.deepEqual(sample, [10, 1, 3, 4]);
+assert.equal(mean([1, 2, 2]), 5 / 3);
+assert.equal(median([]), null);
+assert.equal(mean([]), null);
+assert.equal(formatPrice(876_985.5), "$876,986");
+assert.equal(formatMetric(1.83), "1.8");
+assert.equal(formatDays(28), "28.0 days");
+assert.equal(formatMiles(1.75), "1.8 miles");
+assert.equal(formatPercent(0.145), "14.5%");
+
+const items = [{ label: "A", value: 1 }, { label: "B", value: 5 }, { label: "C", value: 1 },
+  { label: "D", value: 4.9999 }, { label: "E", value: null }];
+const ranking = rankBy(items, item => item.value, { ascending: true });
+assert.deepEqual(ranking.map(({ rank, items }) => [rank, items.map(item => item.label)]),
+  [[1, ["A", "C"]], [3, ["D"]], [4, ["B"]]]);
+
+const medianTie = highestMedianPrice([
+  { city: "Town", state: "IL", sale_price: 10_000 },
+  { city: "Town", state: "IL", sale_price: 40_000 },
+  { city: "Town", state: "IA", sale_price: 25_000 },
+  { city: "Town", state: "IA", sale_price: 5_000_001 },
+  { city: "Other", state: "IA", sale_price: 0 }
+]);
+assert.deepEqual(medianTie.ranking[0].items.map(city => city.label), ["Town, IA", "Town, IL"]);
+assert.deepEqual(medianTie.unranked.map(city => city.label), ["Other, IA"]);
+assert.equal(medianTie.count, 3);
+
+const gapTie = largestMeanMedianGap([
+  ...[10_000, 10_000, 40_000].map(sale_price => ({ city: "First", state: "IL", sale_price })),
+  ...[0, 20_000, 100_000].map(sale_price => ({ city: "Second", state: "IA", sale_price }))
+]);
+assert.equal(gapTie.count, 6);
+assert.equal(gapTie.ranking[0].value.fraction, 1);
+assert.deepEqual(gapTie.ranking[0].items.map(city => city.label), ["First, IL", "Second, IA"]);
+
+const q1 = highestMedianPrice(dataset.rows);
+const q2 = largestMeanMedianGap(dataset.rows);
+assert.deepEqual(q1.ranking[0].items.map(({ label, median }) => [label, median]), [["Davis, CA", 889_000]]);
+assert.deepEqual(q2.ranking[0].items.map(({ label, median }) => [label, median]), [["Athens, GA", 370_000]]);
+assert.equal(formatPercent(q2.ranking[0].value.fraction), "32.8%");
+assert.equal(q2.ranking.flatMap(({ items }) => items).length, 18);
+
+const rankComparison = compareMeanPriceRanks([
+  ...[100_000, 6_000_000, "not numeric"].map(sale_price => ({ city: "Alpha", state: "IL", sale_price })),
+  ...[200_000, 280_000].map(sale_price => ({ city: "Beta", state: "IL", sale_price })),
+  { city: "Beta", state: "IA", sale_price: 240_000 },
+  { city: "Delta", state: "IA", sale_price: 0 }
+]);
+assert.deepEqual(rankComparison.cities.map(city => [city.label, city.unfiltered_rank, city.filtered_rank, city.rank_change]), [
+  ["Alpha, IL", 1, 3, -2],
+  ["Beta, IA", 2, 1, 1],
+  ["Beta, IL", 2, 1, 1],
+  ["Delta, IA", 4, null, null]
+]);
+assert.equal(rankComparison.cities[0].unfiltered_mean, 3_050_000);
+assert.equal(rankComparison.cities[0].filtered_mean, 100_000);
+
+const q3 = compareMeanPriceRanks(dataset.rows);
+assert.equal(q3.cities.length, 18);
+assert.deepEqual(q3.cities.filter(city => city.rank_change).map(city => [
+  city.label, city.unfiltered_rank, city.filtered_rank, city.rank_change
+]), [["Athens, GA", 9, 11, -2], ["Madison, WI", 10, 9, 1], ["State College, PA", 11, 10, 1]]);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q3.");

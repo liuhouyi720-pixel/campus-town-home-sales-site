@@ -42,3 +42,10 @@ Copy this outline for each entry:
 - **Asked:** “I merged that pull request. Next, add a light and dark mode toggle at the top of the page. Make sure the charts stay readable in both modes. When you are done, commit the changes and open a pull request into main.”
 - **Agent produced:** A header toggle that follows the device preference until the reader chooses a mode and remembers that choice on reload. Both charts use theme-specific colors, and the second chart's legend identifies each bar by position.
 - **Checked or changed:** Verified keyboard activation, saved preferences, device preference changes, and operation with browser storage blocked. In both themes, tested layout widths from 320 to 1440 pixels, measured chart label and bar contrast, and checked that both charts still show all 18 cities.
+
+## 2026-12-04: Centralize the data rules and add Q3
+
+- **Asked:** “Before building the 10 analytical question modules for the College-Town Home Sales web app, implement and verify all shared data rules in a centralized `metrics` / `dataRules` utility module. Every graded question must import from this module so calculations are exact and auditable.”
+- **Asked:** “Q3. Rank the cities by mean sale price twice: once using all rows, and once using only sales with a sale_price from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.”
+- **Agent produced:** A shared data rules module used by Q1, Q2, and Q3. Q3 reports rank movements in writing and in a two-column slope chart with interactive city details.
+- **Checked or changed:** Verified the schema, source counts, duplicate addresses, date parsing, scope boundaries, precision, and exact ties. Checked both rank lists against an independent calculation for all 18 cities and verified the chart by mouse, keyboard, and touch in both themes.
