@@ -8,6 +8,7 @@ Rules:
 - The data is in data/college_town_home_sales.csv. Read docs/data_description_sheet.md before writing any analysis code, and follow its warnings. Read zipcode, county_fips and parcel_number as text.
 - The same data is also in data/ as Excel, SQLite, DuckDB and Parquet files. Never edit any of the five dataset files (data/college_town_home_sales.*). Save any file made from them under a new name, and put the script that makes it in scripts/.
 - Never invent or estimate numbers. Compute every number on the site from the data.
+- Every graded question imports shared calculations, scope, ranking, and formatting from `src/dataRules.js` as applicable. Q1–Q6 receive the full dataset and apply their own question rules. Q7–Q10 each update their written answer and chart from their own controls.
 - Work in small steps. Before a large change, describe your plan and wait for my approval.
 - After each change, tell me what you changed and how I can check it in my browser, on the live site or in the pull request. I don't install tools, run code or start a local server on my own computer, so don't ask me to.
 - Never put passwords, API keys or other secrets in any file.

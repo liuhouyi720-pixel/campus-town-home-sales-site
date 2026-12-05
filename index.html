@@ -43,6 +43,7 @@
       --gridline: #c7d4cf;
       --median: #247268;
       --mean: #a05222;
+      --slope-muted: #71837d;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
@@ -57,6 +58,7 @@
       --gridline: #506664;
       --median: #67c9b4;
       --mean: #eea875;
+      --slope-muted: #77928a;
     }
     * { box-sizing: border-box; }
     body { margin: 0; }
@@ -104,6 +106,7 @@
     .note { color: var(--muted); font-size: 0.875rem; }
     figure { margin: 1.5rem 0 0; }
     figcaption { margin-bottom: 0.75rem; }
+    .chart-title { display: block; margin-bottom: 0.2rem; color: var(--text); font-size: 1rem; }
     .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-bottom: 1rem; }
     .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
     .legend i { width: 0.75rem; height: 0.75rem; border-radius: 0.15rem; }
@@ -111,11 +114,36 @@
     .legend-mean, .bar-mean { background: var(--mean); }
     .price-chart { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
     .chart-grid { display: grid; grid-template-columns: 10.75rem minmax(0, 1fr); gap: 0.8rem; align-items: center; }
-    .chart-row { padding: 0.5rem 0.6rem; border-top: 1px solid var(--line); }
+    .chart-row { position: relative; padding: 0.5rem 0.6rem; border-top: 1px solid var(--line); }
     .chart-row:first-child { border-radius: 0.35rem 0.35rem 0 0; }
     .chart-leader { background: var(--leader); }
-    .city { font-weight: 600; }
+    .chart-tie { box-shadow: inset 3px 0 var(--median); }
+    .city {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .city:hover, .city:focus-visible { text-decoration: underline; text-underline-offset: 0.15em; }
     .gap { display: block; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+    .tie-label { font-weight: 700; }
+    .chart-tooltip {
+      position: absolute;
+      inset-block-start: calc(100% - 0.25rem);
+      inset-inline-start: 0.6rem;
+      z-index: 1;
+      max-width: min(30rem, calc(100% - 1.2rem));
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--muted);
+      border-radius: 0.35rem;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+    }
     .series, .chart-axis { display: grid; grid-template-columns: minmax(0, 1fr) 7.25rem; gap: 0.65rem; align-items: center; }
     .series + .series { margin-top: 0.25rem; }
     .bar-track {
@@ -126,8 +154,9 @@
     .bar { display: block; height: 100%; border-radius: 0 0.2rem 0.2rem 0; }
     .chart-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .chart-leader .chart-value { font-weight: 700; }
-    .axis-row { padding: 0 0.6rem 0.35rem; }
+    .axis-row { padding: 0 0.6rem 0.35rem; align-items: end; color: var(--muted); font-size: 0.75rem; }
     .chart-axis { grid-column: 2; }
+    .axis-title { display: block; margin-bottom: 0.2rem; }
     .ticks { position: relative; height: 1.2rem; color: var(--muted); font-size: 0.75rem; }
     .ticks span { position: absolute; transform: translateX(-50%); }
     .ticks span:first-child { left: 0; transform: none; }
@@ -135,7 +164,103 @@
     .ticks span:nth-child(3) { left: 50%; }
     .ticks span:nth-child(4) { left: 75%; }
     .ticks span:last-child { right: 0; transform: none; }
+    .rank-changes { padding-inline-start: 1.2rem; }
+    .rank-changes li + li { margin-top: 0.2rem; }
+    .slope-headings, .slope-plot {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(1.75rem, 1.75fr) minmax(0, 1fr);
+    }
+    .slope-headings { color: var(--muted); font-size: 0.875rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .slope-headings :last-child { grid-column: 3; text-align: right; }
+    .slope-plot { --slope-row-height: 2rem; }
+    .slope-side { grid-row: 1; margin: 0; padding: 0; list-style: none; }
+    .slope-left { grid-column: 1; }
+    .slope-right { grid-column: 3; }
+    .slope-slot { position: relative; min-width: 0; box-shadow: inset 0 -1px var(--line); }
+    .slope-city {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.35rem;
+      width: 100%;
+      height: var(--slope-row-height);
+      padding: 0 0.35rem;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      line-height: 1.18;
+      text-align: left;
+      cursor: pointer;
+    }
+    .slope-city:hover, .slope-city:focus-visible { background: var(--leader); }
+    .slope-city-name { overflow-wrap: anywhere; }
+    .slope-rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .slope-slot-tied .slope-rank { font-weight: 700; text-decoration: underline; }
+    .slope-slot-changed .slope-city, .slope-slot-changed .slope-rank { color: var(--link); font-weight: 700; }
+    .slope-right .slope-city { grid-template-columns: auto minmax(0, 1fr); text-align: right; }
+    .slope-right .slope-rank { grid-column: 1; grid-row: 1; }
+    .slope-right .slope-city-name { grid-column: 2; grid-row: 1; }
+    .slope-lines { position: relative; grid-column: 2; grid-row: 1; pointer-events: none; }
+    .slope-line {
+      --line-width: 1px;
+      position: absolute;
+      inset-inline: 0;
+      top: calc(var(--line-start) - var(--line-width) / 2);
+      height: calc(var(--line-extent) + var(--line-width));
+      background: var(--slope-muted);
+      clip-path: polygon(0 0, 100% calc(100% - var(--line-width)), 100% 100%, 0 var(--line-width));
+    }
+    .slope-line-rise {
+      clip-path: polygon(0 calc(100% - var(--line-width)), 100% 0, 100% var(--line-width), 0 100%);
+    }
+    .slope-line-changed, .slope-line-active { --line-width: 3px; z-index: 1; background: var(--median); }
+    .slope-line-active { --line-width: 5px; z-index: 2; background: var(--link); }
+    .slope-key::before {
+      content: "";
+      display: inline-block;
+      width: 1.25rem;
+      height: 0.2rem;
+      margin-inline-end: 0.4rem;
+      border-radius: 0.2rem;
+      background: var(--median);
+      vertical-align: middle;
+    }
+    .slope-plot .chart-tooltip { z-index: 3; inset-inline-start: 0; width: min(24rem, 72vw); max-width: none; }
+    .slope-right .chart-tooltip { inset-inline-start: auto; inset-inline-end: 0; }
+    .diverge-grid {
+      display: grid;
+      grid-template-columns: minmax(12rem, 1.15fr) minmax(0, 2fr) minmax(5rem, auto);
+      align-items: center;
+      column-gap: 0.8rem;
+    }
+    .diverge-ticks { display: grid; grid-template-columns: repeat(3, 1fr); font-variant-numeric: tabular-nums; }
+    .diverge-ticks :nth-child(2) { text-align: center; font-weight: 700; }
+    .diverge-ticks :last-child { text-align: right; }
+    .diverge-track {
+      position: relative;
+      height: 0.8rem;
+      border-inline: 1px solid var(--gridline);
+      background: var(--track);
+    }
+    .diverge-track::after {
+      content: "";
+      position: absolute;
+      inset-block: -0.22rem;
+      inset-inline-start: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--muted);
+    }
+    .diverge-bar { position: absolute; inset-block: 0; }
+    .diverge-bar.diverge-increase { inset-inline-start: 50%; border-start-end-radius: 0.2rem; border-end-end-radius: 0.2rem; }
+    .diverge-bar.diverge-decrease { inset-inline-end: 50%; border-start-start-radius: 0.2rem; border-end-start-radius: 0.2rem; }
+    .diverge-increase { background: var(--median); }
+    .diverge-decrease { background: var(--mean); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .methods { padding: 0.5rem 0 0.75rem; }
+    .methods summary { margin-bottom: 0.45rem; color: var(--link); cursor: pointer; }
     footer p { padding: 0.5rem 0 1.75rem; }
     @media (max-width: 720px) {
       main, footer { padding-inline: 0.75rem; }
@@ -144,10 +269,23 @@
       .theme-toggle { grid-row: 1; }
       .chart-grid { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
       .chart-axis { grid-column: 1; }
+      .axis-city { display: none; }
       .series, .chart-axis { grid-template-columns: minmax(0, 1fr) 6rem; gap: 0.4rem; }
       .chart-row, .axis-row { padding-inline: 0.45rem; }
       .city-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.5rem; }
+      .slope-headings, .slope-plot { grid-template-columns: minmax(0, 1fr) clamp(1.75rem, 15vw, 4.5rem) minmax(0, 1fr); }
+      .slope-plot { --slope-row-height: 2.85rem; }
+      .slope-city { font-size: 0.75rem; }
+      .diverge-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.5rem; }
+      .diverge-axis-scale, .diverge-track { grid-column: 1 / -1; }
+      .diverge-value { grid-column: 2; grid-row: 1; }
+      .diverge-row { padding-block: 0.55rem 0.65rem; }
+    }
+    @media (max-width: 800px) {
       .ticks span:nth-child(even) { visibility: hidden; }
+    }
+    @media (max-width: 430px) {
+      .ticks span:nth-child(3) { visibility: hidden; }
     }
   </style>
 </head>
@@ -162,6 +300,8 @@
         <ul>
           <li><a href="#q1">Q1. Highest median</a></li>
           <li><a href="#q2">Q2. Largest mean–median gap</a></li>
+          <li><a href="#q3">Q3. Changes in mean price rank</a></li>
+          <li><a href="#q4">Q4. Campus median price changes</a></li>
         </ul>
       </nav>
     </header>
@@ -174,8 +314,16 @@
         <p id="median-answer" class="answer"></p>
         <p id="median-rule" class="note"></p>
         <figure>
-          <figcaption class="note">Median sale price by city, highest first. Prices are in US dollars.</figcaption>
-          <div class="chart-grid axis-row" aria-hidden="true"></div>
+          <figcaption class="note">
+            <strong class="chart-title">Median sale price by city</strong>
+            Ranked highest first using valid prices.
+          </figcaption>
+          <div class="chart-grid axis-row">
+            <span class="axis-city">City</span>
+            <div class="chart-axis">
+              <div><span class="axis-title">Sale price (USD)</span><div class="ticks" aria-hidden="true"></div></div>
+            </div>
+          </div>
           <ol id="median-chart" class="price-chart" role="list"></ol>
         </figure>
       </section>
@@ -183,21 +331,80 @@
       <section id="q2" class="panel" aria-labelledby="q2-heading">
         <h2 id="q2-heading">Q2. Where is the mean sale price furthest above the median?</h2>
         <p id="gap-answer" class="answer"></p>
-        <p id="gap-explanation"></p>
+        <div id="gap-explanation"></div>
         <p id="gap-rule" class="note"></p>
         <figure>
-          <figcaption class="note">Mean and median sale prices by city, ordered by percentage gap. Prices are in US dollars.</figcaption>
+          <figcaption class="note">
+            <strong class="chart-title">Mean and median sale prices by city</strong>
+            Ranked by the percentage gap using all reported prices.
+          </figcaption>
           <div class="legend note" aria-hidden="true">
             <span><i class="legend-median"></i> Median (top)</span>
             <span><i class="legend-mean"></i> Mean (bottom)</span>
           </div>
-          <div class="chart-grid axis-row" aria-hidden="true"></div>
+          <div class="chart-grid axis-row">
+            <span class="axis-city">City</span>
+            <div class="chart-axis">
+              <div><span class="axis-title">Sale price (USD)</span><div class="ticks" aria-hidden="true"></div></div>
+            </div>
+          </div>
           <ol id="gap-chart" class="price-chart" role="list"></ol>
+        </figure>
+      </section>
+
+      <section id="q3" class="panel" aria-labelledby="q3-heading">
+        <h2 id="q3-heading">Q3. Rank the cities by mean sale price twice: once using all rows, and once using only sales with a sale_price from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.</h2>
+        <p id="rank-answer" class="answer"></p>
+        <ul id="rank-changes" class="rank-changes" hidden></ul>
+        <p id="rank-notes" class="note" hidden></p>
+        <figure>
+          <figcaption class="note">
+            <strong class="chart-title">City rankings by mean sale price</strong>
+            All sales on the left and valid prices on the right. Select a city to see both means and the rank change.
+          </figcaption>
+          <p class="note slope-key">Changed rank</p>
+          <div class="slope-headings" aria-hidden="true">
+            <span>All sales rank</span>
+            <span>Valid prices rank</span>
+          </div>
+          <div id="rank-chart" class="slope-plot"></div>
+        </figure>
+      </section>
+
+      <section id="q4" class="panel" aria-labelledby="q4-heading">
+        <h2 id="q4-heading">Q4. For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which campus areas had a decrease?</h2>
+        <p id="campus-change-answer" class="answer"></p>
+        <p id="campus-decrease-summary"></p>
+        <ul id="campus-decreases" class="rank-changes" hidden></ul>
+        <p id="campus-change-missing" class="note" hidden></p>
+        <figure>
+          <figcaption class="note">
+            <strong class="chart-title">Change in median sale price by campus area</strong>
+            Compares 2024 and 2025 closing years using valid prices. Select a campus to see both medians and the dollar difference.
+          </figcaption>
+          <div class="legend note">
+            <span><i class="diverge-increase"></i> Increase</span>
+            <span><i class="diverge-decrease"></i> Decrease</span>
+          </div>
+          <div class="diverge-grid axis-row">
+            <span class="axis-city">Campus area</span>
+            <div class="diverge-axis-scale">
+              <span class="axis-title">Percent change in median sale price</span>
+              <div class="diverge-ticks" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <ol id="campus-change-chart" class="price-chart" role="list"></ol>
         </figure>
       </section>
     </div>
   </main>
   <footer class="note">
+    <details class="methods">
+      <summary>Data and methods</summary>
+      <p id="price-scope"></p>
+      <p>Each sale is keyed by its listing ID, so sales at the same street address are retained. Cities combine city and state. Campus areas use the recorded university.</p>
+      <p>Days on market counts calendar days from listing to contract for sales with both dates available. Sale year and month come from the closing date.</p>
+    </details>
     <p>Source: College-town home sales dataset, version 1.0 (2026).
       <a href="docs/data_description_sheet.md">Data description</a> ·
       <a href="data/college_town_home_sales.csv" download>Download the CSV</a>
@@ -218,210 +425,7 @@
     systemTheme.addEventListener("change", applyTheme);
     applyTheme();
     themeToggle.hidden = false;
-
-    const minPrice = 10_000;
-    const maxPrice = 5_000_000;
-    const dataUrl = "data/college_town_home_sales.csv";
-    const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-    const cents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-    const counts = new Intl.NumberFormat("en-US");
-    const percent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const shortDollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-
-    function* csvRows(csv) {
-      const text = csv.replace(/^\uFEFF/, "");
-      const fieldPattern = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n?|\n|$)/y;
-      let row = [];
-
-      while (fieldPattern.lastIndex < text.length) {
-        const field = fieldPattern.exec(text);
-        if (!field) throw new Error("Malformed CSV field.");
-
-        row.push(field[1] === undefined ? field[2] : field[1].replaceAll('""', '"'));
-        if (field[3] !== ",") {
-          yield row;
-          row = [];
-        }
-      }
-
-      if (row.length) yield [...row, ""];
-    }
-
-    function median(sortedPrices) {
-      if (!sortedPrices.length) return null;
-      const middle = Math.floor(sortedPrices.length / 2);
-      return sortedPrices.length % 2
-        ? sortedPrices[middle]
-        : (sortedPrices[middle - 1] + sortedPrices[middle]) / 2;
-    }
-
-    function summarize(csv) {
-      const rows = csvRows(csv);
-      const { value: header = [] } = rows.next();
-      const cityIndex = header.indexOf("city");
-      const stateIndex = header.indexOf("state");
-      const priceIndex = header.indexOf("sale_price");
-      if ([cityIndex, stateIndex, priceIndex].includes(-1)) {
-        throw new Error("The CSV is missing city, state, or sale_price.");
-      }
-
-      const pricesByCity = new Map();
-      for (const row of rows) {
-        if (row.length === 1 && row[0] === "") continue;
-        const priceText = row[priceIndex]?.trim();
-        const price = Number(priceText);
-        if (row.length !== header.length || !row[cityIndex] || !row[stateIndex] ||
-            !priceText || !Number.isSafeInteger(price)) {
-          throw new Error("The CSV contains an invalid city, state, or sale_price.");
-        }
-
-        const label = `${row[cityIndex]}, ${row[stateIndex]}`;
-        if (!pricesByCity.has(label)) pricesByCity.set(label, []);
-        pricesByCity.get(label).push(price);
-      }
-      if (!pricesByCity.size) throw new Error("The CSV has no sales.");
-
-      return [...pricesByCity].map(([label, prices]) => {
-        prices.sort((a, b) => a - b);
-        const validPrices = prices.filter(price => price >= minPrice && price <= maxPrice);
-        const total = prices.reduce((sum, price) => sum + price, 0);
-        const allMean = total / prices.length;
-        const allMedian = median(prices);
-
-        return {
-          label,
-          prices,
-          total,
-          validCount: validPrices.length,
-          validMedian: median(validPrices),
-          mean: allMean,
-          median: allMedian,
-          gap: allMedian === 0 ? null : (allMean - allMedian) / allMedian
-        };
-      });
-    }
-
-    function formatPrice(price) {
-      if (price === null) return "No valid sales";
-      return Number.isInteger(price) ? dollars.format(price) : cents.format(price);
-    }
-
-    function element(tag, className, text) {
-      const node = document.createElement(tag);
-      node.className = className;
-      if (text !== undefined) node.textContent = text;
-      return node;
-    }
-
-    function renderAxis(scale) {
-      for (const row of document.querySelectorAll(".axis-row")) {
-        const axis = element("div", "chart-axis");
-        const ticks = element("div", "ticks");
-        for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
-          ticks.append(element("span", "", shortDollars.format(fraction * scale)));
-        }
-        axis.append(ticks);
-        row.append(axis);
-      }
-    }
-
-    function renderChart(chartId, cities, scale, includeMean) {
-      const chart = document.getElementById(chartId);
-
-      for (const [index, city] of cities.entries()) {
-        const row = element("li", "chart-grid chart-row");
-        if (index === 0) row.classList.add("chart-leader");
-
-        const label = element("div", "city-label");
-        label.append(element("span", "city", city.label));
-        if (includeMean) {
-          const gap = city.gap === null ? "Gap undefined" : `Gap ${percent.format(city.gap)}`;
-          label.append(element("span", "gap", gap));
-        }
-
-        const bars = element("div", "bars");
-        const series = [{ name: "median", value: includeMean ? city.median : city.validMedian }];
-        if (includeMean) series.push({ name: "mean", value: city.mean });
-
-        for (const { name, value } of series) {
-          const line = element("div", "series");
-          const track = element("div", "bar-track");
-          track.setAttribute("aria-hidden", "true");
-          const bar = element("span", `bar bar-${name}`);
-          bar.style.width = `${Math.max(0, value) / scale * 100}%`;
-          track.append(bar);
-
-          const formatted = name === "mean" ? cents.format(value) : formatPrice(value);
-          const price = element("span", "chart-value");
-          price.append(element("span", "sr-only", `${name} sale price `), formatted);
-          line.append(track, price);
-          bars.append(line);
-        }
-
-        row.append(label, bars);
-        chart.append(row);
-      }
-    }
-
-    function renderAnswers(byMedian, byGap) {
-      const highest = byMedian[0];
-      const validCount = byMedian.reduce((sum, city) => sum + city.validCount, 0);
-      document.getElementById("median-answer").textContent = highest.validMedian === null
-        ? "The dataset has no sales within the valid price range."
-        : `${highest.label} has the highest median sale price at ${formatPrice(highest.validMedian)}.`;
-      document.getElementById("median-rule").textContent =
-        `Includes ${counts.format(validCount)} sales from ${dollars.format(minPrice)} to ${dollars.format(maxPrice)}, inclusive.`;
-
-      const largest = byGap[0];
-      const totalCount = byGap.reduce((sum, city) => sum + city.prices.length, 0);
-      document.getElementById("gap-rule").textContent =
-        `Uses all ${counts.format(totalCount)} sales with no price filter. The percentage gap is (mean − median) ÷ median × 100.`;
-
-      const answer = document.getElementById("gap-answer");
-      if (largest.gap === null || largest.gap <= 0) {
-        answer.textContent = "No city with a defined percentage gap has a mean above its median.";
-        document.getElementById("gap-explanation").hidden = true;
-        return;
-      }
-
-      answer.textContent =
-        `${largest.label} has the largest gap. Its mean of ${cents.format(largest.mean)} is ${percent.format(largest.gap)} above its median of ${formatPrice(largest.median)}.`;
-
-      const highPrice = largest.prices.at(-1);
-      const withoutHighest = largest.prices.slice(0, -1);
-      const meanWithoutHighest = (largest.total - highPrice) / withoutHighest.length;
-      document.getElementById("gap-explanation").textContent =
-        `High reported prices pull up the mean, especially the ${formatPrice(highPrice)} sale at the top. Without that row, the mean would be ${cents.format(meanWithoutHighest)} and the median would be ${formatPrice(median(withoutHighest))}.`;
-    }
-
-    async function loadReport() {
-      const status = document.getElementById("status");
-      status.textContent = "Loading the home sales data…";
-      try {
-        const response = await fetch(dataUrl);
-        if (!response.ok) throw new Error(`CSV request failed with status ${response.status}.`);
-
-        const cities = summarize(await response.text());
-        const byMedian = [...cities].sort((a, b) => (b.validMedian ?? -Infinity) - (a.validMedian ?? -Infinity) || a.label.localeCompare(b.label));
-        const byGap = [...cities].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity) || a.label.localeCompare(b.label));
-        const highestPrice = Math.max(...cities.flatMap(city => [city.validMedian, city.mean, city.median]));
-        const scale = Math.max(200_000, Math.ceil(highestPrice / 200_000) * 200_000);
-
-        renderAnswers(byMedian, byGap);
-        renderAxis(scale);
-        renderChart("median-chart", byMedian, scale, false);
-        renderChart("gap-chart", byGap, scale, true);
-        document.getElementById("report").hidden = false;
-        status.hidden = true;
-        const question = document.getElementById(window.location.hash.slice(1));
-        if (question?.matches("#q1, #q2")) question.scrollIntoView();
-      } catch (error) {
-        status.textContent = "The home sales data could not be loaded. Reload the page to try again.";
-        console.error(error);
-      }
-    }
-
-    loadReport();
   </script>
+  <script type="module" src="src/report.js"></script>
 </body>
 </html>

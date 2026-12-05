@@ -16,6 +16,7 @@ This repository is your starting point for the Home Sales case. It already holds
 | Path | What it is |
 |---|---|
 | `index.html` | The home sales price report. |
+| `src/dataRules.js` | Shared CSV schema, data rules, metrics, ranking, and display formats. |
 | `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
 | `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
 | `docs/data_description_sheet.md` | What every column means, and five problems in the data |
@@ -28,9 +29,11 @@ Don't edit any of the five dataset files. Your site needs only the CSV file. The
 
 ## What this site is for
 
-The report compares valid-price medians across all cities and ranks cities by
-how far their unfiltered mean sale price exceeds their median in percentage terms.
-Each question has a written answer and a horizontal bar chart.
+The report compares valid-price medians across all cities, ranks cities by
+how far their unfiltered mean sale price exceeds their median in percentage terms,
+shows how city mean-price rankings move when the valid-price scope is applied,
+and compares 2024 and 2025 median sale prices by campus area using valid prices.
+Each question has a calculated answer and an interactive chart.
 
 ## Live site
 
@@ -38,17 +41,28 @@ https://your-username.github.io/your-repo-name/
 
 ## Data notes
 
-The median ranking uses sales from $10,000 to $5,000,000, inclusive. The
-mean–median comparison uses every row, including unusually high and low reported
-prices. Both questions group by city and state and retain separate sales at
-repeated addresses. For even-sized groups, the median is the average of the middle
-two prices.
+The default price scope is $10,000 to $5,000,000, inclusive. It excludes obvious
+errors such as reported zero-dollar sales and a small number of extreme prices
+that may include genuine luxury sales. Q2 and Q3's unfiltered ranking explicitly
+use all reported numeric prices. The questions group by city and state and retain
+separate listing IDs at repeated addresses. For even-sized groups, the median is
+the average of the middle two values. Exact ties share a rank, and rank changes
+equal the all-sales rank minus the valid-price rank.
 
 ## How the report loads
 
 Open the published GitHub Pages site in a browser with JavaScript enabled.
 `index.html` fetches the original CSV and calculates the answers and charts in
 the browser each time it loads. GitHub Pages serves the committed files directly.
+The browser console logs and verifies the schema and row, valid-price, campus,
+city, and days-on-market counts when the CSV loads. Maintainers can run
+`node scripts/verify-data-rules.mjs` with Node.js 22.7 or later to verify the shared rules and current answers.
+
+Static question modules use the full dataset through `rowsForQuestion` in
+`src/dataRules.js` and explicitly opt into all prices where their question asks
+for them. The exploration filters belong outside the static cards. Each interactive
+card should pass its own control values to its calculation and refresh its written
+answer and chart together.
 
 ## Tools we used
 

@@ -1,0 +1,160 @@
+import { formatCount, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
+import { renderMedianChangeChart } from "./divergingChart.js";
+import { renderPriceChart } from "./priceChart.js";
+import { formatRankChange, renderRankChart } from "./rankChart.js";
+import { highestMedianPrice } from "./questions/q1.js";
+import { largestMeanMedianGap } from "./questions/q2.js";
+import { compareMeanPriceRanks } from "./questions/q3.js";
+import { compareCampusMedians } from "./questions/q4.js";
+
+const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
+
+function otherTies(ranking, { firstRank = 2 } = {}) {
+  return ranking.filter(({ rank, items }) => rank >= firstRank && items.length > 1)
+    .map(({ rank, items }) => ` ${names.format(items.map(item => item.label))} tie for rank ${rank}.`).join("");
+}
+
+function renderMedianAnswer({ count, ranking }) {
+  const leaders = ranking[0]?.items ?? [];
+  let answer = "The dataset has no sales within the valid price range.";
+  if (leaders.length === 1) {
+    answer = `${leaders[0].label} has the highest median sale price at ${formatPrice(leaders[0].median)}.`;
+  } else if (leaders.length > 1) {
+    answer = `${names.format(leaders.map(city => city.label))} tie for the highest median sale price at ${formatPrice(leaders[0].median)}.`;
+  }
+
+  document.getElementById("median-answer").textContent = answer + otherTies(ranking);
+  document.getElementById("median-rule").textContent =
+    `Includes ${formatCount(count)} sales from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive.`;
+}
+
+function renderGapAnswer({ count, ranking }) {
+  document.getElementById("gap-rule").textContent =
+    `Uses all ${formatCount(count)} sales with no price filter. The percentage gap is (mean − median) ÷ median × 100.`;
+
+  const answer = document.getElementById("gap-answer");
+  const explanation = document.getElementById("gap-explanation");
+  const leaders = ranking[0]?.items ?? [];
+  if (!leaders.length || leaders[0].gap.numerator <= 0n) {
+    answer.textContent = "No city with a defined percentage gap has a mean above its median." + otherTies(ranking, { firstRank: 1 });
+    explanation.replaceChildren();
+    return false;
+  }
+
+  if (leaders.length === 1) {
+    const city = leaders[0];
+    answer.textContent = `${city.label} has the largest gap. Its mean of ${formatPrice(city.mean)} is ${formatPercent(city.gap.fraction)} above its median of ${formatPrice(city.median)}.`;
+  } else {
+    const details = leaders.map(city => `${city.label} has a mean of ${formatPrice(city.mean)} and a median of ${formatPrice(city.median)}.`);
+    answer.textContent = `${names.format(leaders.map(city => city.label))} tie for the largest gap at ${formatPercent(leaders[0].gap.fraction)}. ${details.join(" ")}`;
+  }
+  answer.textContent += otherTies(ranking);
+
+  explanation.replaceChildren(...leaders.map(city => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = `High reported prices pull up the mean in ${city.label}, including a ${formatPrice(city.highPrice)} sale. Without that row, the mean would be ${formatPrice(city.meanWithoutHigh)} and the median would be ${formatPrice(city.medianWithoutHigh)}.`;
+    return paragraph;
+  }));
+  return true;
+}
+
+function renderRankAnswer({ cities, unfiltered, filtered }) {
+  const changed = cities.filter(city => city.rank_change);
+  const answer = document.getElementById("rank-answer");
+  answer.textContent = changed.length
+    ? `${formatCount(changed.length)} ${changed.length === 1 ? "city changes" : "cities change"} rank under the valid-price rule.`
+    : "No city moves between ranks under the valid-price rule.";
+
+  const changes = document.getElementById("rank-changes");
+  changes.hidden = !changed.length;
+  changes.replaceChildren(...changed.map(city => {
+    const row = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = city.label;
+    row.append(name, ` · Rank ${city.unfiltered_rank} to ${city.filtered_rank} · ${formatRankChange(city.rank_change)}`);
+    return row;
+  }));
+
+  const tieText = [[unfiltered, "all sales"], [filtered, "valid prices"]].flatMap(([ranking, scope]) =>
+    ranking.filter(group => group.items.length > 1).map(({ rank, items }) =>
+      `${names.format(items.map(city => city.label))} tie for rank ${rank} using ${scope}.`));
+  const unranked = cities.filter(city => city.filtered_rank === null);
+  if (unranked.length) tieText.push(`${names.format(unranked.map(city => city.label))} had no sales in the valid price range.`);
+  const rankingNote = document.getElementById("rank-notes");
+  rankingNote.textContent = tieText.join(" ");
+  rankingNote.hidden = !tieText.length;
+}
+
+function renderCampusChangeAnswer({ ranking, unranked }) {
+  const top = ranking[0];
+  const leaders = top?.value.fraction > 0 ? top.items : [];
+  let answer = "No campus area had an increase in median sale price.";
+  if (leaders.length === 1) {
+    answer = `${leaders[0].label} had the largest increase at ${formatSignedPercent(top.value.fraction)}.`;
+  } else if (leaders.length > 1) {
+    answer = `${names.format(leaders.map(campus => campus.label))} tied for the largest increase at ${formatSignedPercent(top.value.fraction)}.`;
+  }
+  document.getElementById("campus-change-answer").textContent = answer + otherTies(ranking, { firstRank: leaders.length ? 2 : 1 });
+
+  const decreases = ranking.filter(({ value }) => value.fraction < 0).flatMap(({ items }) => items);
+  document.getElementById("campus-decrease-summary").textContent = decreases.length
+    ? `${formatCount(decreases.length)} campus ${decreases.length === 1 ? "area had a decrease" : "areas had decreases"}.`
+    : "No campus area had a decrease in median sale price.";
+  const list = document.getElementById("campus-decreases");
+  list.hidden = !decreases.length;
+  list.replaceChildren(...decreases.map(campus => {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = campus.label;
+    item.append(name, ` · ${formatSignedPercent(campus.pct_change)}`);
+    return item;
+  }));
+
+  const missing = document.getElementById("campus-change-missing");
+  missing.hidden = !unranked.length;
+  missing.textContent = unranked.length
+    ? `Median price change was unavailable for ${names.format(unranked.map(campus => campus.label))} because at least one year had no eligible sales.`
+    : "";
+}
+
+async function loadReport() {
+  const status = document.getElementById("status");
+  status.textContent = "Loading the home sales data…";
+  try {
+    const response = await fetch("data/college_town_home_sales.csv");
+    if (!response.ok) throw new Error(`CSV request failed with status ${response.status}.`);
+
+    const dataset = parseSalesCsv(await response.text());
+    verifyDataset(dataset);
+
+    // Static questions always receive the complete dataset.
+    const q1 = highestMedianPrice(dataset.rows);
+    const q2 = largestMeanMedianGap(dataset.rows);
+    const q3 = compareMeanPriceRanks(dataset.rows);
+    const q4 = compareCampusMedians(dataset.rows);
+    const highestPrice = Math.max(...q2.ranking.flatMap(({ items }) => items.flatMap(city => [city.median, city.mean])),
+      ...q2.unranked.flatMap(city => [city.median, city.mean]), q1.ranking[0]?.value ?? 0);
+    const scale = Math.max(200_000, Math.ceil(highestPrice / 200_000) * 200_000);
+
+    renderMedianAnswer(q1);
+    const highlightGapLeader = renderGapAnswer(q2);
+    renderPriceChart(document.getElementById("median-chart"), q1, scale);
+    renderPriceChart(document.getElementById("gap-chart"), q2, scale, { showMean: true, highlightLeader: highlightGapLeader });
+    renderRankAnswer(q3);
+    renderRankChart(document.getElementById("rank-chart"), q3);
+    renderCampusChangeAnswer(q4);
+    renderMedianChangeChart(document.getElementById("campus-change-chart"), q4);
+
+    document.getElementById("price-scope").textContent =
+      `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;
+    document.getElementById("report").hidden = false;
+    status.hidden = true;
+    const question = document.getElementById(window.location.hash.slice(1));
+    if (question?.matches("#report > section")) question.scrollIntoView();
+  } catch (error) {
+    status.textContent = "The home sales data could not be loaded or verified. Reload the page to try again.";
+    console.error(error);
+  }
+}
+
+loadReport();

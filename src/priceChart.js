@@ -1,0 +1,64 @@
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
+import { formatCount, formatPercent, formatPrice } from "./dataRules.js";
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean = false, highlightLeader = true } = {}) {
+  const ticks = chart.closest("figure").querySelector(".ticks");
+  ticks.replaceChildren(...[0, 0.25, 0.5, 0.75, 1].map(fraction => element("span", "", formatPrice(fraction * scale))));
+
+  resetChartTooltip(chart);
+  chart.replaceChildren();
+  const groups = [...ranking, { rank: null, items: unranked }];
+  for (const { rank, items } of groups) {
+    const tied = rank !== null && items.length > 1;
+    for (const city of items) {
+      const row = element("li", "chart-grid chart-row");
+      if (rank === 1 && highlightLeader) row.classList.add("chart-leader");
+      if (tied) row.classList.add("chart-tie");
+
+      const label = element("div", "city-label");
+      const trigger = element("button", "city", city.label);
+      trigger.type = "button";
+      label.append(trigger);
+      const rankText = rank === null ? "Unranked" : tied ? `Tied for rank ${rank}` : `Rank ${rank}`;
+      const gap = city.gap ? formatPercent(city.gap.fraction) : "Undefined";
+      if (showMean) label.append(element("span", "gap", `Gap ${gap}`));
+      if (tied) label.append(element("span", "gap tie-label", rankText));
+
+      const series = [{ name: "Median", value: city.median }];
+      if (showMean) series.push({ name: "Mean", value: city.mean });
+      const bars = element("div", "bars");
+      const seriesText = [];
+      for (const { name, value } of series) {
+        const line = element("div", "series");
+        const track = element("div", "bar-track");
+        track.setAttribute("aria-hidden", "true");
+        const bar = element("span", `bar bar-${name.toLowerCase()}`);
+        bar.style.width = `${Math.max(0, value) / scale * 100}%`;
+        track.append(bar);
+
+        const formatted = value === null ? "No valid sales" : formatPrice(value);
+        const price = element("span", "chart-value");
+        price.append(element("span", "sr-only", `${name} sale price `), formatted);
+        line.append(track, price);
+        bars.append(line);
+        seriesText.push(`${name} ${formatted}`);
+      }
+
+      const details = [
+        city.label, rankText, ...seriesText,
+        ...(showMean ? [`Gap ${gap}`] : []),
+        `${formatCount(city.count)} ${city.count === 1 ? "sale" : "sales"}`
+      ];
+      row.append(label, bars);
+      addChartTooltip(row, trigger, `${chart.id}-details-${chart.childElementCount}`, details.join(" · "));
+      chart.append(row);
+    }
+  }
+}
