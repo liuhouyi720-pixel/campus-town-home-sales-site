@@ -6,15 +6,20 @@ export function priceRangeSales(rows) {
     const days = eligibleDaysOnMarket(row);
     if (days !== null) sales.push({ label: cityKey(row), price: row.sale_price, days });
   }
-  return sales;
+  return { sales, cities: [...new Set(rows.map(cityKey))].sort() };
 }
 
-export function cityDaysOnMarketByPrice(sales, minPrice, maxPrice) {
+export function cityDaysOnMarketByPrice({ sales, cities }, minPrice, maxPrice) {
   const eligible = sales.filter(sale => sale.price >= minPrice && sale.price <= maxPrice);
   const byCity = groupBy(eligible, sale => sale.label);
-  const cities = [...byCity.keys()].sort().map(label => {
+  const summaries = cities.map(label => {
+    if (!byCity.has(label)) return { label, median: null, count: 0 };
     const sales = byCity.get(label);
     return { label, median: median(sales.map(sale => sale.days)), count: sales.length };
   });
-  return { count: eligible.length, ranking: rankBy(cities, city => city.median, { ascending: true }) };
+  return {
+    count: eligible.length,
+    ranking: rankBy(summaries, city => city.median, { ascending: true }),
+    unranked: summaries.filter(city => city.count === 0)
+  };
 }

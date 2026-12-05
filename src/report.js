@@ -1,11 +1,12 @@
-import { renderRankedBarChart } from "./campusBarChart.js?v=3";
+import { renderRankedBarChart } from "./campusBarChart.js?v=6";
 import { resetChartTooltip } from "./chartTooltip.js";
-import { formatCount, formatDays, formatMedianMiles, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=5";
-import { renderDistanceHistogram } from "./distanceHistogram.js";
+import { formatCount, formatDays, formatMiles, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=6";
+import { renderDistanceHistogram } from "./distanceHistogram.js?v=6";
 import { renderMedianChangeChart } from "./divergingChart.js";
+import { setupExploration } from "./exploration.js";
 import { renderSalesColumns } from "./monthlySalesChart.js?v=5";
 import { priceChartScale, renderPriceChart } from "./priceChart.js?v=2";
-import { setupBudgetControl, setupPriceRangeControl } from "./priceRangeControl.js?v=5";
+import { setupBudgetControl, setupPriceRangeControl } from "./priceRangeControl.js?v=6";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
 import { highestMedianPrice } from "./questions/q1.js?v=2";
 import { largestMeanMedianGap } from "./questions/q2.js";
@@ -14,7 +15,7 @@ import { compareCampusMedians } from "./questions/q4.js";
 import { campusMedianDaysOnMarket } from "./questions/q5.js?v=3";
 import { campusTaxBurden } from "./questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js?v=2";
-import { cityDaysOnMarketByPrice, priceRangeSales } from "./questions/q8.js";
+import { cityDaysOnMarketByPrice, priceRangeSales } from "./questions/q8.js?v=6";
 import { monthlyCitySales, monthlySalesIndex } from "./questions/q9.js";
 import { campusDistanceByBudget, campusDistanceIndex, DEFAULT_BUDGET, DEFAULT_MIN_BEDROOMS } from "./questions/q10.js";
 
@@ -61,11 +62,11 @@ function renderGapAnswer({ count, ranking }) {
   }
   answer.textContent += otherTies(ranking);
 
-  explanation.replaceChildren(...leaders.map(city => {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = `High reported prices pull up the mean in ${city.label}, including a ${formatPrice(city.highPrice)} sale. Without that row, the mean would be ${formatPrice(city.meanWithoutHigh)} and the median would be ${formatPrice(city.medianWithoutHigh)}.`;
-    return paragraph;
-  }));
+  const paragraph = document.createElement("p");
+  const outliers = leaders.map(city => `a ${formatPrice(city.highPrice)} sale in ${city.label}`);
+  const revised = leaders.map(city => `${city.label} at a mean of ${formatPrice(city.meanWithoutHigh)} and a median of ${formatPrice(city.medianWithoutHigh)}`);
+  paragraph.textContent = `High reported prices pull up the mean, including ${names.format(outliers)}. Removing the highest sale from each leading city would leave ${names.format(revised)}.`;
+  explanation.replaceChildren(paragraph);
   return true;
 }
 
@@ -167,8 +168,8 @@ function renderTaxBurdenAnswer({ count, ranking, unranked }) {
   if (highest && lowest) {
     const highNames = names.format(highest.items.map(campus => campus.label));
     const lowNames = names.format(lowest.items.map(campus => campus.label));
-    const highRate = formatTaxBurden(highest.value.fraction);
-    const lowRate = formatTaxBurden(lowest.value.fraction);
+    const highRate = formatPercent(highest.value.fraction);
+    const lowRate = formatPercent(lowest.value.fraction);
     if (highest === lowest) {
       answer = highest.items.length === 1
         ? `Only ${highNames} had an eligible tax burden, at ${highRate}.`
@@ -241,7 +242,8 @@ function setupPriceRangeQuestion(rows) {
   const figure = chart.closest("figure");
 
   setupPriceRangeControl(document.getElementById("q8-price-range"), (minPrice, maxPrice) => {
-    const { ranking } = cityDaysOnMarketByPrice(sales, minPrice, maxPrice);
+    const result = cityDaysOnMarketByPrice(sales, minPrice, maxPrice);
+    const { ranking } = result;
     const shortest = ranking[0];
     const range = `${formatPrice(minPrice)} to ${formatPrice(maxPrice)}`;
     if (!shortest) {
@@ -258,7 +260,7 @@ function setupPriceRangeQuestion(rows) {
       ? `${cities[0].label} has the shortest median days on market at ${medianDays}, based on ${saleCount(cities[0].count)}.`
       : `${names.format(cities.map(city => city.label))} tie for the shortest median days on market at ${medianDays}. The qualifying counts are ${names.format(cities.map(city => `${city.label} (${saleCount(city.count)})`))}.`;
     answer.textContent = summary + otherTies(ranking);
-    renderRankedBarChart(chart, { ranking }, "days", { ascending: true, showCount: true });
+    renderRankedBarChart(chart, result, "days", { ascending: true, showCount: true });
     figure.hidden = false;
   });
 }
@@ -332,7 +334,7 @@ function setupCampusDistanceQuestion(rows) {
     }
 
     const sales = `${formatCount(result.count)} matching ${result.count === 1 ? "sale" : "sales"}`;
-    answer.textContent = `At ${campus.value}, the median distance to campus was ${formatMedianMiles(result.median)} among ${sales}.`;
+    answer.textContent = `At ${campus.value}, the median distance to campus was ${formatMiles(result.median)} among ${sales}.`;
     renderDistanceHistogram(chart, result);
     figure.hidden = false;
   }
@@ -354,7 +356,7 @@ async function loadReport() {
     if (!response.ok) throw new Error(`CSV request failed with status ${response.status}.`);
 
     const dataset = parseSalesCsv(await response.text());
-    const { negativeDomCount } = verifyDataset(dataset);
+    const { negativeDomCount, rowCount, validPriceCount, validDomCount } = verifyDataset(dataset);
 
     // Static questions always receive the complete dataset.
     const q1 = highestMedianPrice(dataset.rows);
@@ -383,9 +385,12 @@ async function loadReport() {
     setupPriceRangeQuestion(dataset.rows);
     setupMonthlySalesQuestion(dataset.rows);
     setupCampusDistanceQuestion(dataset.rows);
+    setupExploration(dataset.rows);
 
     document.getElementById("price-scope").textContent =
-      `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;
+      `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales. Q2, Q3's unfiltered ranking, and Q9 use prices outside this scope.`;
+    document.getElementById("data-quality-insight").textContent =
+      `The price scope excludes ${formatCount(rowCount - validPriceCount)} records. Across the full dataset, ${formatCount(rowCount - validDomCount)} records lack a usable listing and contract date pair. Missing listing dates vary by city, so days-on-market medians describe only the dated subset. Repeated addresses can represent distinct units, so sales are retained by listing ID.`;
     document.getElementById("report").hidden = false;
     status.hidden = true;
     const question = document.getElementById(window.location.hash.slice(1));
