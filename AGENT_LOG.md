@@ -85,3 +85,9 @@ Copy this outline for each entry:
 - **Asked:** “Q8. For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used.”
 - **Agent produced:** Two exact price inputs and a two-thumb slider with a shared range. Q8 updates the written answer and ranked chart as the range changes.
 - **Checked or changed:** Verified the city medians and sale counts against the CSV, including tied shortest medians, inclusive endpoints, and a range with no eligible sales. Tested typing, keyboard controls, and dragging the slider in the browser.
+
+## 2026-12-05: Count recorded sales by city, year, and month
+
+- **Asked:** “Q9. For a selected city and year, how many sales were recorded in each month, January to December? Use all rows with a sale date. Identify the month with the most sales.”
+- **Agent produced:** City and year selectors, a written answer with all peak months and the annual total, and a vertical chart that always shows all twelve months.
+- **Checked or changed:** Compared the chart counts and totals with an independent CSV calculation. Verified inclusion of all prices, valid closing dates, tied peaks, empty months, and the layout and tooltips in both themes.

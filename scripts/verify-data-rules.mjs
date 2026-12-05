@@ -13,6 +13,7 @@ import { campusMedianDaysOnMarket } from "../src/questions/q5.js";
 import { campusTaxBurden } from "../src/questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "../src/questions/q7.js";
 import { cityDaysOnMarketByPrice, priceRangeSales } from "../src/questions/q8.js";
+import { monthlyCitySales, monthlySalesIndex } from "../src/questions/q9.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
@@ -305,4 +306,42 @@ assert.deepEqual(q8.ranking[0].items, [
   { label: "Madison, WI", median: 6, count: 2_863 }
 ]);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q8.");
+const monthlyFixture = [
+  ["Town", "IL", "2025-01-02", 0], ["Town", "IL", "2025-01-31", 5_000_001],
+  ["Town", "IL", "2025-03-01", null], ["Town", "IL", "2025-03-31", 100_000],
+  ["Town", "IL", "2025-02-29", 95_000], ["Town", "IL", "", 100_000],
+  ["Town", "IL", "2024-02-29", 9_999], ["Town", "IA", "2025-12-31", 100_000]
+].map(([city, state, sale_date, sale_price]) => ({
+  city, state, sale_date, sale_price, address_street: "1 Main Street", contract_date: "2025-02-01"
+}));
+const monthlyIndex = monthlySalesIndex(monthlyFixture);
+assert.deepEqual(monthlyIndex.cities, ["Town, IA", "Town, IL"]);
+assert.deepEqual(monthlyIndex.years, [2025, 2024]);
+assert.equal(monthlyIndex.defaultCity, "Town, IL");
+assert.equal(monthlyIndex.defaultYear, 2025);
+const monthly = monthlyCitySales(monthlyIndex, "Town, IL", 2025);
+assert.deepEqual(monthly.bars.map(({ count }) => count), [2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+assert.deepEqual(monthly.peaks, ["January", "March"]);
+assert.equal(monthly.peakCount, 2);
+assert.equal(monthly.total, 4);
+assert.equal(monthlyCitySales(monthlyIndex, "Town, IL", 2024).bars[1].count, 1);
+const emptyYear = monthlyCitySales(monthlyIndex, "Town, IA", 2024);
+assert.deepEqual(emptyYear.bars.map(({ count }) => count), Array(12).fill(0));
+assert.deepEqual(emptyYear.peaks, []);
+assert.equal(emptyYear.total, 0);
+
+const q9 = monthlySalesIndex(dataset.rows);
+assert.equal(q9.cities.length, 18);
+assert.deepEqual(q9.years, [2026, 2025, 2024, 2023]);
+assert.equal(q9.defaultYear, 2025);
+assert.equal(q9.defaultCity, "Gainesville, FL");
+const coveredSales = q9.cities.flatMap(city => q9.years.map(year => monthlyCitySales(q9, city, year)))
+  .reduce((sum, cityYear) => sum + cityYear.total, 0);
+assert.equal(coveredSales, 35_436);
+const defaultMonthly = monthlyCitySales(q9, q9.defaultCity, q9.defaultYear);
+assert.equal(defaultMonthly.total, 1_918);
+assert.equal(defaultMonthly.peakCount, 223);
+assert.deepEqual(defaultMonthly.peaks, ["June"]);
+assert.deepEqual(monthlyCitySales(q9, "Davis, CA", 2025).peaks, ["April", "June"]);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q9.");
