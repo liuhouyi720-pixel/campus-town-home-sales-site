@@ -279,7 +279,7 @@
     .price-range-inputs, .price-range-limits { display: flex; justify-content: space-between; gap: 0.75rem; }
     .price-range-inputs label { display: block; flex: 1; min-width: 0; font-weight: 600; }
     .price-range-inputs label:last-child { text-align: right; }
-    .price-range-inputs input {
+    .price-range-inputs input, .budget-controls input[type="number"] {
       display: block;
       width: min(100%, 9rem);
       min-height: 2.75rem;
@@ -421,6 +421,27 @@
       transform: translateX(-50%);
     }
     .monthly-x-label { margin: 0.3rem 0 0; padding-inline-start: 2.85rem; text-align: center; }
+    .distance-controls { max-width: 34rem; }
+    .budget-controls { max-width: 34rem; }
+    .budget-controls label { font-weight: 600; }
+    .budget-slider { display: block; width: 100%; min-height: 2.75rem; margin: 0; accent-color: var(--median); cursor: pointer; }
+    .histogram-bars { position: relative; grid-template-columns: repeat(var(--histogram-columns), minmax(0, 1fr)); }
+    .histogram-bars .monthly-trigger { grid-template-rows: var(--monthly-plot-height); }
+    .histogram-bars .monthly-bar { width: 94%; max-width: none; }
+    .histogram-bars .monthly-label { display: none; }
+    .histogram-bars::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: var(--median-position);
+      border-inline-start: 2px dashed var(--mean);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .histogram-bars .chart-tooltip { z-index: 2; }
+    .histogram-key i { width: 0; height: 0.9rem; margin-inline: 0.3rem; border-left: 2px dashed var(--mean); border-radius: 0; }
+    .histogram-ticks { grid-column: 2; margin-top: 0.25rem; }
+    .histogram-chart .ticks.histogram-ticks span { visibility: visible; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .methods { padding: 0.5rem 0 0.75rem; }
     .methods summary { margin-bottom: 0.45rem; color: var(--link); cursor: pointer; }
@@ -445,6 +466,8 @@
       .diverge-row, .campus-bar-row { padding-block: 0.55rem 0.65rem; }
       .monthly-chart { grid-template-columns: 1.65rem minmax(0, 1fr); }
       .monthly-x-label { padding-inline-start: 2rem; }
+      .histogram-chart { grid-template-columns: 2.3rem minmax(0, 1fr); }
+      .histogram-x-label { padding-inline-start: 2.65rem; }
     }
     @media (max-width: 800px) {
       .ticks span:nth-child(even) { visibility: hidden; }
@@ -457,6 +480,9 @@
     }
     @media (max-width: 360px) {
       .monthly-label { font-size: 0.6rem; }
+    }
+    @media (max-width: 410px) {
+      .distance-controls { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -478,6 +504,7 @@
           <li><a href="#q7">Q7. City prices by bedroom count</a></li>
           <li><a href="#q8">Q8. Days on market by price range</a></li>
           <li><a href="#q9">Q9. Monthly sales by city and year</a></li>
+          <li><a href="#q10">Q10. Distance to campus by budget</a></li>
         </ul>
       </nav>
     </header>
@@ -705,6 +732,46 @@
           <p class="note monthly-x-label">Month of sale</p>
         </figure>
       </section>
+
+      <section id="q10" class="panel" aria-labelledby="q10-heading">
+        <h2 id="q10-heading">Q10. For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus (miles_to_campus), and how many sales meet the conditions?</h2>
+        <fieldset id="q10-controls" class="price-range-control" disabled>
+          <legend class="sr-only">Campus, budget, and bedroom filters</legend>
+          <div class="monthly-controls distance-controls">
+            <label>Campus area
+              <select id="q10-campus"><option value="">Loading campus areas…</option></select>
+            </label>
+            <label>Minimum bedrooms
+              <select id="q10-bedrooms"><option value="">Loading bedroom counts…</option></select>
+            </label>
+          </div>
+          <div class="budget-controls">
+            <label>Maximum budget ($)
+              <input id="q10-budget" type="number" step="1" inputmode="numeric" aria-describedby="q10-budget-error">
+            </label>
+            <input id="q10-budget-slider" class="budget-slider" type="range" step="1" aria-label="Maximum budget slider">
+            <div class="price-range-limits" aria-hidden="true"><span id="q10-budget-floor"></span><span id="q10-budget-ceiling"></span></div>
+            <p id="q10-budget-error" class="price-range-error" role="status" hidden></p>
+          </div>
+        </fieldset>
+        <p id="q10-answer" class="answer" role="status" aria-atomic="true"></p>
+        <figure hidden>
+          <figcaption class="note">
+            <strong class="chart-title">Distance to campus for matching sales</strong>
+            Bars group eligible sales into two-mile intervals using straight-line distance to the selected campus.
+          </figcaption>
+          <div class="legend note histogram-key">
+            <span><i></i> <span id="q10-median-label"></span></span>
+          </div>
+          <div class="note">Sales</div>
+          <div class="monthly-chart histogram-chart">
+            <div class="monthly-y-axis" aria-hidden="true"></div>
+            <ol id="q10-chart" class="monthly-bars histogram-bars" role="list"></ol>
+            <div class="ticks histogram-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <p class="note monthly-x-label histogram-x-label">Distance to campus (miles)</p>
+        </figure>
+      </section>
     </div>
   </main>
   <footer class="note">
@@ -738,7 +805,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=4").catch(error => {
+    import("./src/report.js?v=5").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

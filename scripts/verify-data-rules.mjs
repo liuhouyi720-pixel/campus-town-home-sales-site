@@ -14,6 +14,7 @@ import { campusTaxBurden } from "../src/questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "../src/questions/q7.js";
 import { cityDaysOnMarketByPrice, priceRangeSales } from "../src/questions/q8.js";
 import { monthlyCitySales, monthlySalesIndex } from "../src/questions/q9.js";
+import { campusDistanceByBudget, campusDistanceIndex } from "../src/questions/q10.js";
 
 const csv = await readFile(new URL("../data/college_town_home_sales.csv", import.meta.url), "utf8");
 const dataset = parseSalesCsv(csv);
@@ -344,4 +345,34 @@ assert.equal(defaultMonthly.peakCount, 223);
 assert.deepEqual(defaultMonthly.peaks, ["June"]);
 assert.deepEqual(monthlyCitySales(q9, "Davis, CA", 2025).peaks, ["April", "June"]);
 
-console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q9.");
+const distanceFixture = [
+  ["Campus A", 10_000, 3, 1.8], ["Campus A", 400_000, 4, 1.9],
+  ["Campus A", 400_001, 4, 0.1], ["Campus A", 399_999, 2, 8],
+  ["Campus A", 9_999, 4, 0.3], ["Campus A", 5_000_000, 3, 2],
+  ["Campus A", 5_000_001, 4, 0.4], ["Campus A", 400_000, 4, null],
+  ["Campus A", 400_000, 4, -3], ["Campus A", 400_000, 4, Infinity],
+  ["Campus A", 400_000, 4, "2.8"], ["Campus A", 400_000, null, 5],
+  ["Campus B", 100_000, 3, 4]
+].map(([university, sale_price, beds, miles_to_campus]) => ({ university, sale_price, beds, miles_to_campus }));
+const distanceIndex = campusDistanceIndex(distanceFixture);
+assert.deepEqual(distanceIndex.campuses, ["Campus A", "Campus B"]);
+assert.equal(distanceIndex.defaultCampus, "Campus A");
+const atBudget = campusDistanceByBudget(distanceIndex, "Campus A", 400_000, 3);
+assert.equal(atBudget.count, 2);
+assert.equal(atBudget.median, (1.8 + 1.9) / 2);
+assert.deepEqual(atBudget.bins.map(({ count }) => count), [2, 0, 0, 0]);
+assert.equal(campusDistanceByBudget(distanceIndex, "Campus A", 400_000, 4).count, 1);
+assert.deepEqual(campusDistanceByBudget(distanceIndex, "Campus A", 5_000_000, 3).bins.map(({ count }) => count), [3, 1, 0, 0]);
+assert.deepEqual(campusDistanceByBudget(distanceIndex, "Campus A", 5_000_000, 2).bins.map(({ count }) => count), [3, 1, 0, 1]);
+assert.equal(campusDistanceByBudget(distanceIndex, "Campus A", 400_000, 5).median, null);
+
+const q10 = campusDistanceIndex(dataset.rows);
+assert.equal(q10.campuses.length, 11);
+assert.equal(q10.binCount, 8);
+assert.equal(q10.defaultCampus, "Purdue University");
+const defaultDistance = campusDistanceByBudget(q10, q10.defaultCampus, 400_000, 3);
+assert.equal(defaultDistance.count, 3_169);
+assert.equal(defaultDistance.median, 3.8);
+assert.equal(defaultDistance.bins.reduce((sum, bin) => sum + bin.count, 0), defaultDistance.count);
+
+console.info("Verified scopes, CSV schema, row keys, dates, grouping, medians, means, exact ties, formatting, and answers for Q1–Q10.");

@@ -1,9 +1,11 @@
 import { renderRankedBarChart } from "./campusBarChart.js?v=3";
-import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=3";
+import { resetChartTooltip } from "./chartTooltip.js";
+import { formatCount, formatDays, formatMedianMiles, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=5";
+import { renderDistanceHistogram } from "./distanceHistogram.js";
 import { renderMedianChangeChart } from "./divergingChart.js";
-import { renderMonthlySalesChart } from "./monthlySalesChart.js";
+import { renderSalesColumns } from "./monthlySalesChart.js?v=5";
 import { priceChartScale, renderPriceChart } from "./priceChart.js?v=2";
-import { setupPriceRangeControl } from "./priceRangeControl.js";
+import { setupBudgetControl, setupPriceRangeControl } from "./priceRangeControl.js?v=5";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
 import { highestMedianPrice } from "./questions/q1.js?v=2";
 import { largestMeanMedianGap } from "./questions/q2.js";
@@ -14,6 +16,7 @@ import { campusTaxBurden } from "./questions/q6.js";
 import { bedroomChoices, medianPricesByBedrooms } from "./questions/q7.js?v=2";
 import { cityDaysOnMarketByPrice, priceRangeSales } from "./questions/q8.js";
 import { monthlyCitySales, monthlySalesIndex } from "./questions/q9.js";
+import { campusDistanceByBudget, campusDistanceIndex, DEFAULT_BUDGET, DEFAULT_MIN_BEDROOMS } from "./questions/q10.js";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -292,7 +295,7 @@ function setupMonthlySalesQuestion(rows) {
     }
 
     figure.querySelector(".monthly-key").hidden = result.peakCount === 0;
-    renderMonthlySalesChart(chart, result);
+    renderSalesColumns(chart, result);
     figure.hidden = false;
   }
 
@@ -300,6 +303,47 @@ function setupMonthlySalesQuestion(rows) {
   year.addEventListener("change", update);
   update();
   city.disabled = year.disabled = !index.cities.length;
+}
+
+function setupCampusDistanceQuestion(rows) {
+  const index = campusDistanceIndex(rows);
+  const controls = document.getElementById("q10-controls");
+  const campus = document.getElementById("q10-campus");
+  const bedrooms = document.getElementById("q10-bedrooms");
+  const answer = document.getElementById("q10-answer");
+  const chart = document.getElementById("q10-chart");
+  const figure = chart.closest("figure");
+  const choices = bedroomChoices(rows).choices.filter(count => count >= 0);
+  let budget = DEFAULT_BUDGET;
+
+  campus.replaceChildren(...index.campuses.map(name => new Option(name, name)));
+  campus.value = index.defaultCampus ?? "";
+  bedrooms.replaceChildren(...choices.map(count => new Option(`${formatCount(count)}+`, String(count))));
+  if (choices.length) bedrooms.value = String(choices.includes(DEFAULT_MIN_BEDROOMS) ? DEFAULT_MIN_BEDROOMS : choices[0]);
+
+  function update() {
+    const result = campusDistanceByBudget(index, campus.value, budget, Number(bedrooms.value || Infinity));
+    if (!result.count) {
+      answer.textContent = "No sales match this campus area, maximum budget, and minimum bedroom count.";
+      resetChartTooltip(chart);
+      chart.replaceChildren();
+      figure.hidden = true;
+      return;
+    }
+
+    const sales = `${formatCount(result.count)} matching ${result.count === 1 ? "sale" : "sales"}`;
+    answer.textContent = `At ${campus.value}, the median distance to campus was ${formatMedianMiles(result.median)} among ${sales}.`;
+    renderDistanceHistogram(chart, result);
+    figure.hidden = false;
+  }
+
+  campus.addEventListener("change", update);
+  bedrooms.addEventListener("change", update);
+  setupBudgetControl(controls, budget, value => {
+    budget = value;
+    update();
+  });
+  controls.disabled = !index.campuses.length || !choices.length;
 }
 
 async function loadReport() {
@@ -338,6 +382,7 @@ async function loadReport() {
     setupBedroomQuestion(dataset.rows);
     setupPriceRangeQuestion(dataset.rows);
     setupMonthlySalesQuestion(dataset.rows);
+    setupCampusDistanceQuestion(dataset.rows);
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;

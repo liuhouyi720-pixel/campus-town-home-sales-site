@@ -36,7 +36,8 @@ compares 2024 and 2025 median prices by campus area, and ranks campus areas by
 median days on market and property tax burden. Q7 compares city medians and sale
 counts for a selected number of bedrooms. Q8 compares city medians for days on
 market over an interactive sale price range. Q9 shows recorded sales by month
-for a selected city and year.
+for a selected city and year. Q10 shows the distance-to-campus distribution for
+sales that match a campus area, maximum budget, and minimum bedroom count.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
@@ -74,6 +75,12 @@ Q9 uses every row with a valid closing date, regardless of sale price. The
 default selection uses the latest year with sales in all twelve months and the
 city with the most recorded sales in that year. Every month remains visible,
 including months with zero recorded sales.
+
+Q10 uses valid-price sales with a numeric nonnegative distance and the recorded
+nearest campus. By default it uses sales of homes with three or more bedrooms at or
+below $400,000 for the campus with the most matching sales. The histogram uses
+two-mile bins, with each upper edge excluded except the last. The dashed line
+marks the median of the matching sales.
 
 ## How the report loads
 

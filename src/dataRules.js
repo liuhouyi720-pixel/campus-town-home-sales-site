@@ -33,6 +33,7 @@ const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maxim
 const percent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedPercent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
 const taxPercent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hundredths = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const formatCount = value => integer.format(value);
 export const formatPrice = value => price.format(value);
@@ -43,6 +44,7 @@ export const formatSignedPercent = fraction => signedPercent.format(fraction);
 export const formatTaxBurden = fraction => taxPercent.format(fraction);
 export const formatDays = value => `${formatMetric(value)} days`;
 export const formatMiles = value => `${formatMetric(value)} miles`;
+export const formatMedianMiles = value => `${hundredths.format(value)} miles`;
 
 export const listingKey = row => row.listing_id;
 export const cityKey = row => `${row.city}, ${row.state}`;

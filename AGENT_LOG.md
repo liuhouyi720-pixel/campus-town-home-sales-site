@@ -91,3 +91,9 @@ Copy this outline for each entry:
 - **Asked:** “Q9. For a selected city and year, how many sales were recorded in each month, January to December? Use all rows with a sale date. Identify the month with the most sales.”
 - **Agent produced:** City and year selectors, a written answer with all peak months and the annual total, and a vertical chart that always shows all twelve months.
 - **Checked or changed:** Compared the chart counts and totals with an independent CSV calculation. Verified inclusion of all prices, valid closing dates, tied peaks, empty months, and the layout and tooltips in both themes.
+
+## 2026-12-05: Compare distances to campus by budget and bedrooms
+
+- **Asked:** “Q10. For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus (miles_to_campus), and how many sales meet the conditions?”
+- **Agent produced:** Campus and bedroom selectors, a synced budget slider and numeric field, and a histogram with an exact median reference line.
+- **Checked or changed:** Compared filtered counts, medians, and histogram bins with an independent calculation. Tested both budget controls, tooltip interaction, no-match results, and desktop and mobile layouts in both themes.
