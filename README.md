@@ -33,7 +33,7 @@ The report compares valid-price medians across all cities, ranks cities by
 how far their unfiltered mean sale price exceeds their median in percentage terms,
 shows how city mean-price rankings move when the valid-price scope is applied,
 compares 2024 and 2025 median prices by campus area, and ranks campus areas by
-median days on market.
+median days on market and property tax burden.
 Each question has a calculated answer and an interactive chart.
 
 ## Live site
@@ -53,6 +53,11 @@ equal the all-sales rank minus the valid-price rank.
 Q5 uses valid-price sales with a valid listing date and contract date. It
 counts same-day contracts as zero days and excludes intervals where the contract
 predates listing. The source CSV contains no negative intervals.
+
+Q6 adds up annual property tax and sale price on the same qualifying sales in
+each campus area, then divides the tax total by the price total. It applies the
+valid-price scope and includes annual tax amounts strictly greater than zero and
+strictly below 10% of the sale price.
 
 ## How the report loads
 

@@ -61,3 +61,9 @@ Copy this outline for each entry:
 - **Asked:** “Q5. For each campus area, what is the median days on market? Which campus area is the slowest (highest median), and which is the fastest (lowest median)?”
 - **Agent produced:** A static card with the slowest campus and all four campuses tied for fastest. The chart shows each campus median and the number of eligible sales.
 - **Checked or changed:** An independent calculation matched the campus medians and sample sizes and confirmed that the source contains no negative intervals. Verification also covered same-day contracts, missing or invalid dates, and the exclusion of a contract date that predates listing.
+
+## 2026-12-04: Compare property tax burden by campus area
+
+- **Asked:** “Q6. For each campus area, what is the total annual property tax as a percent of the total sale price?”
+- **Agent produced:** A static card ranking campus areas by the ratio of eligible tax and price totals. The chart highlights both extremes and shows the percentage, both totals, and the qualifying row count in each tooltip.
+- **Checked or changed:** Verified all campus totals and percentages with an independent calculation. Tested strict tax boundaries, price boundaries, excluded rows, mathematical ties, and the chart in both themes.

@@ -1,5 +1,5 @@
-import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
-import { renderDaysChart } from "./daysChart.js";
+import { renderCampusBarChart } from "./campusBarChart.js";
+import { formatCount, formatDays, formatPercent, formatPrice, formatSignedPercent, formatTaxBurden, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js";
 import { renderMedianChangeChart } from "./divergingChart.js";
 import { renderPriceChart } from "./priceChart.js";
 import { formatRankChange, renderRankChart } from "./rankChart.js";
@@ -8,6 +8,7 @@ import { largestMeanMedianGap } from "./questions/q2.js";
 import { compareMeanPriceRanks } from "./questions/q3.js";
 import { compareCampusMedians } from "./questions/q4.js";
 import { campusMedianDaysOnMarket } from "./questions/q5.js";
+import { campusTaxBurden } from "./questions/q6.js";
 
 const names = new Intl.ListFormat("en-US", { style: "long", type: "conjunction" });
 
@@ -151,6 +152,36 @@ function renderDaysOnMarketAnswer({ count, ranking, unranked }, negativeDomCount
     : "";
 }
 
+function renderTaxBurdenAnswer({ count, ranking, unranked }) {
+  const highest = ranking[0];
+  const lowest = ranking.at(-1);
+  let answer = "No campus area had sales that met the price and tax rules.";
+  if (highest && lowest) {
+    const highNames = names.format(highest.items.map(campus => campus.label));
+    const lowNames = names.format(lowest.items.map(campus => campus.label));
+    const highRate = formatTaxBurden(highest.value.fraction);
+    const lowRate = formatTaxBurden(lowest.value.fraction);
+    if (highest === lowest) {
+      answer = highest.items.length === 1
+        ? `Only ${highNames} had an eligible tax burden, at ${highRate}.`
+        : `${highNames} tied for both highest and lowest at ${highRate}.`;
+    } else {
+      const highVerb = highest.items.length === 1 ? "had the highest tax burden" : "tied for the highest tax burden";
+      const lowVerb = lowest.items.length === 1 ? "had the lowest" : "tied for the lowest";
+      answer = `${highNames} ${highVerb} at ${highRate}. ${lowNames} ${lowVerb} at ${lowRate}.`;
+    }
+  }
+  document.getElementById("campus-tax-answer").textContent = answer + otherTies(ranking.slice(0, -1));
+  document.getElementById("campus-tax-scope").textContent =
+    `The analysis uses the same ${formatCount(count)} qualifying sales to calculate both totals.`;
+
+  const missing = document.getElementById("campus-tax-missing");
+  missing.hidden = !unranked.length;
+  missing.textContent = unranked.length
+    ? `Tax burden was unavailable for ${names.format(unranked.map(campus => campus.label))} because no sales met both rules.`
+    : "";
+}
+
 async function loadReport() {
   const status = document.getElementById("status");
   status.textContent = "Loading the home sales data…";
@@ -167,6 +198,7 @@ async function loadReport() {
     const q3 = compareMeanPriceRanks(dataset.rows);
     const q4 = compareCampusMedians(dataset.rows);
     const q5 = campusMedianDaysOnMarket(dataset.rows);
+    const q6 = campusTaxBurden(dataset.rows);
     const highestPrice = Math.max(...q2.ranking.flatMap(({ items }) => items.flatMap(city => [city.median, city.mean])),
       ...q2.unranked.flatMap(city => [city.median, city.mean]), q1.ranking[0]?.value ?? 0);
     const scale = Math.max(200_000, Math.ceil(highestPrice / 200_000) * 200_000);
@@ -180,7 +212,9 @@ async function loadReport() {
     renderCampusChangeAnswer(q4);
     renderMedianChangeChart(document.getElementById("campus-change-chart"), q4);
     renderDaysOnMarketAnswer(q5, negativeDomCount);
-    renderDaysChart(document.getElementById("campus-days-chart"), q5);
+    renderCampusBarChart(document.getElementById("campus-days-chart"), q5, "days");
+    renderTaxBurdenAnswer(q6);
+    renderCampusBarChart(document.getElementById("campus-tax-chart"), q6, "tax");
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales.`;
