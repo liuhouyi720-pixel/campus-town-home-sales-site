@@ -176,6 +176,13 @@
     .ticks span:nth-child(3) { left: 50%; }
     .ticks span:nth-child(4) { left: 75%; }
     .ticks span:last-child { right: 0; transform: none; }
+    .chart-axis .ticks { container-type: inline-size; }
+    @container (max-width: 24rem) {
+      .chart-axis .ticks span:nth-child(even) { visibility: hidden; }
+    }
+    @container (max-width: 12rem) {
+      .chart-axis .ticks span:nth-child(3) { visibility: hidden; }
+    }
     .rank-changes { padding-inline-start: 1.2rem; }
     .rank-changes li + li { margin-top: 0.2rem; }
     .slope-headings, .slope-plot {
@@ -542,7 +549,6 @@
       .theme-toggle { grid-row: 1; }
       .chart-grid { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
       .chart-axis { grid-column: 1; }
-      .axis-city { display: none; }
       .series, .chart-axis { grid-template-columns: minmax(0, 1fr) 6rem; gap: 0.4rem; }
       .chart-row, .axis-row { padding-inline: 0.45rem; }
       .city-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.5rem; }
@@ -557,15 +563,6 @@
       .monthly-x-label { padding-inline-start: 2rem; }
       .histogram-chart { grid-template-columns: 2.3rem minmax(0, 1fr); }
       .histogram-x-label { padding-inline-start: 2.65rem; }
-    }
-    @media (max-width: 800px) {
-      .ticks span:nth-child(even) { visibility: hidden; }
-    }
-    @media (max-width: 920px) {
-      #q7 .ticks span:nth-child(even) { visibility: hidden; }
-    }
-    @media (max-width: 430px) {
-      .ticks span:nth-child(3) { visibility: hidden; }
     }
     @media (max-width: 360px) {
       .monthly-label { font-size: 0.6rem; }
@@ -584,7 +581,8 @@
       </button>
     </header>
 
-    <p id="status" role="status">Enable JavaScript to calculate the report from the source CSV.</p>
+    <noscript><p>Enable JavaScript to load the home sales report.</p></noscript>
+    <p id="status" role="status" hidden></p>
 
     <div class="report-layout">
       <aside id="section-rail" class="section-rail">
@@ -679,7 +677,7 @@
           </div>
         </form>
         <dl class="explore-stats explore-kpis"><div><dt>Sales</dt><dd data-stat="count">—</dd></div><div><dt>Median sale price</dt><dd data-stat="price">—</dd></div><div><dt>Median days on market</dt><dd data-stat="days">—</dd></div><div><dt>Median campus distance</dt><dd data-stat="miles">—</dd></div></dl>
-        <p id="explore-empty" role="status" hidden>No sales match the current filters.</p>
+        <p id="explore-empty" role="status" hidden>No sales match these filters. Try changing the place, widening the price range, or resetting the filters.</p>
 
         <h3 id="campus-map" data-section-anchor>Campus area map</h3>
         <figure class="campus-map">
@@ -776,8 +774,8 @@
           </figcaption>
           <p class="note slope-key">Changed rank</p>
           <div class="slope-headings" aria-hidden="true">
-            <span>All sales rank</span>
-            <span>Valid prices rank</span>
+            <span>Rank with all sales</span>
+            <span>Rank with valid prices</span>
           </div>
           <div id="rank-chart" class="slope-plot"></div>
         </figure>
@@ -933,7 +931,7 @@
           <div class="legend note monthly-key" hidden>
             <span><i></i> Most sales</span>
           </div>
-          <div class="note">Sales</div>
+          <div class="note axis-title">Sales count</div>
           <div class="monthly-chart">
             <div class="monthly-y-axis" aria-hidden="true"></div>
             <ol id="q9-chart" class="monthly-bars" role="list"></ol>
@@ -972,7 +970,7 @@
           <div class="legend note histogram-key">
             <span><i></i> <span id="q10-median-label"></span></span>
           </div>
-          <div class="note">Sales</div>
+          <div class="note axis-title">Sales count</div>
           <div class="monthly-chart histogram-chart">
             <div class="monthly-y-axis" aria-hidden="true"></div>
             <ol id="q10-chart" class="monthly-bars histogram-bars" role="list"></ol>
@@ -1046,8 +1044,9 @@
   <script type="module" src="src/sectionNavigation.js"></script>
   <script type="module">
     const reportStatus = document.getElementById("status");
-    reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=11").catch(error => {
+    reportStatus.textContent = "Loading the home sales data…";
+    reportStatus.hidden = false;
+    import("./src/report.js?v=12").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });
