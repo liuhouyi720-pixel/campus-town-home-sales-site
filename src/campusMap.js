@@ -1,5 +1,7 @@
-import { campusKey, groupBy } from "./dataRules.js?v=6";
-import { addChartTooltip } from "./chartTooltip.js?v=7";
+import { campusKey, formatCount, formatPrice, groupBy, median } from "./dataRules.js?v=6";
+import { addChartTooltip } from "./chartTooltip.js?v=9";
+import { campusBadge } from "./campusScenes.js";
+import { campusMedia } from "./data/campusMedia.js";
 
 const width = 972;
 const height = 575;
@@ -20,8 +22,10 @@ export function createCampusMap(root, rows, selectCampus) {
 
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = String(index + 1);
     button.className = "map-marker";
+    const media = campusMedia.get(name);
+    button.style.setProperty("--campus-color", media.primaryColor);
+    button.append(campusBadge(media));
     button.setAttribute("aria-label", name);
     const pulse = document.createElement("span");
     pulse.className = "map-pulse";
@@ -37,7 +41,7 @@ export function createCampusMap(root, rows, selectCampus) {
     const label = document.createElement("button");
     label.type = "button";
     label.className = "map-key-button";
-    label.textContent = `${index + 1}. ${name}`;
+    label.append(campusBadge(media), name);
     key.append(label);
 
     function select() {
@@ -54,17 +58,18 @@ export function createCampusMap(root, rows, selectCampus) {
     };
     button.addEventListener("click", select);
     label.addEventListener("click", select);
-    addChartTooltip(button, button, `map-tooltip-${index}`, name, highlight, root);
-    addChartTooltip(label, label, `map-key-tooltip-${index}`, name, highlight, root);
+    const updateMarkerTip = addChartTooltip(button, button, `map-tooltip-${index}`, name, highlight, root);
+    const updateKeyTip = addChartTooltip(label, label, `map-key-tooltip-${index}`, name, highlight, root);
 
     button.hidden = !coords.length;
     line.hidden = !coords.length;
-    return { value, button, label, line, x, y };
+    return { name, city: media.city, value, button, label, line, x, y, updateMarkerTip, updateKeyTip };
   });
 
   function layout() {
-    if (!markers.clientWidth) return;
-    const spacing = 31 * width / markers.clientWidth;
+    const marker = points.find(point => !point.button.hidden)?.button;
+    if (!marker || !markers.clientWidth) return;
+    const spacing = (marker.offsetWidth + 5) * width / markers.clientWidth;
     const inset = spacing / 2;
     const placed = points.filter(point => Number.isFinite(point.x)).map(point => ({ point, x: point.x, y: point.y }));
     for (let pass = 0; pass < 24; pass += 1) {
@@ -97,10 +102,18 @@ export function createCampusMap(root, rows, selectCampus) {
   }
 
   new ResizeObserver(layout).observe(markers);
-  return place => {
+  return (place, filteredSales) => {
+    const byCampus = groupBy(filteredSales, row => row.campus);
+    markers.classList.toggle("map-has-selection", place.startsWith("campus:"));
     for (const point of points) {
-      point.button.setAttribute("aria-pressed", String(point.value === place));
-      point.label.setAttribute("aria-pressed", String(point.value === place));
+      const selected = String(point.value === place);
+      point.button.setAttribute("aria-pressed", selected);
+      point.label.setAttribute("aria-pressed", selected);
+      const sales = byCampus.get(point.name) ?? [];
+      const price = median(sales.map(sale => sale.price));
+      const text = `${point.name} · ${point.city} · Median sale price ${price === null ? "unavailable" : formatPrice(price)} · ${formatCount(sales.length)} ${sales.length === 1 ? "sale" : "sales"}`;
+      point.updateMarkerTip(text);
+      point.updateKeyTip(text);
     }
   };
 }

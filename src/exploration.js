@@ -1,6 +1,7 @@
 import { formatCount, formatDays, formatMiles, formatPrice } from "./dataRules.js?v=6";
 import { animateMetric, chartTransition } from "./chartMotion.js";
-import { createCampusMap } from "./campusMap.js?v=7";
+import { createCampusMap } from "./campusMap.js?v=9";
+import { createCampusScene } from "./campusScenes.js";
 import { setupPriceRangeControl } from "./priceRangeControl.js?v=6";
 import { citySummaries, defaults, explorationData, explorationSales, featureFields, featureOptions, matchPlace, readExploreFilters, saleSummary, writeExploreFilters } from "./explorationData.js";
 
@@ -112,6 +113,7 @@ export function setupExploration(rows) {
   for (const key of Object.keys(featureFields)) {
     fillOptions(filters.elements.namedItem(key), featureOptions.map(value => [optionLabel(value), value]));
   }
+  const comparisonScenes = compare.map(select => createCampusScene(select.closest(".compare-card"), "comparison"));
   for (const [index, select] of compare.entries()) {
     fillPlaceOptions(select, model);
     select.value = `campus:${model.campuses[index] ?? model.campuses[0]}`;
@@ -131,9 +133,11 @@ export function setupExploration(rows) {
   const updateTable = sortableTable(root.querySelector("table"));
 
   function drawComparison() {
-    for (const select of compare) {
-      const card = select.closest(".compare-card");
-      displayStats(card, saleSummary(narrowed.filter(row => matchPlace(row, select.value))));
+    for (const [index, select] of compare.entries()) {
+      const stats = saleSummary(narrowed.filter(row => matchPlace(row, select.value)));
+      displayStats(select.closest(".compare-card"), stats);
+      const headline = stats.price === null ? "No matching sales" : `${formatPrice(stats.price)} median sale price`;
+      comparisonScenes[index](select.value, model.places.get(select.value), headline);
     }
   }
 
@@ -143,7 +147,7 @@ export function setupExploration(rows) {
     displayStats(root.querySelector(".explore-kpis"), saleSummary(visible), true);
     root.querySelector("#explore-empty").hidden = visible.length !== 0;
     updateTable(citySummaries(visible));
-    highlightMap(state.place);
+    highlightMap(state.place, narrowed);
     const place = model.places.get(state.place);
     root.querySelector("#selected-map-place").textContent = place ?? "All places";
     chip.hidden = !place;

@@ -1,5 +1,5 @@
 import { chartTransition } from "./chartMotion.js";
-import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=7";
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=9";
 import { formatCount, formatPercent, formatPrice } from "./dataRules.js?v=2";
 
 function element(tag, className, text) {

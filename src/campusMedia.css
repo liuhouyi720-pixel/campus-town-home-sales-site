@@ -1,0 +1,121 @@
+.campus-badge {
+  display: block;
+  flex: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+}
+
+.campus-scene, .campus-photo-layers { position: relative; }
+.campus-photo-layers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--campus-color) 19%, var(--surface));
+}
+.campus-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.campus-photo-layers::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.campus-scene-caption { position: relative; display: flex; align-items: center; gap: 0.5rem; }
+.campus-scene-caption[hidden] { display: none; }
+.campus-scene-caption small:not([hidden]) { display: block; }
+.campus-question-header { position: relative; isolation: isolate; }
+.campus-scene-question { display: flex; justify-content: flex-end; padding: 0 0 0.65rem 0; }
+.campus-scene-question[hidden] { display: none; }
+.campus-scene-question .campus-photo-layers {
+  inset: 0 0 auto 0;
+  height: clamp(11rem, 24vw, 18rem);
+  z-index: -1;
+  border-radius: 0.5rem;
+}
+.campus-scene-question .campus-photo-layers::after {
+  background: linear-gradient(to bottom, transparent 28%, var(--surface)),
+    linear-gradient(105deg, var(--surface) 1%, color-mix(in srgb, var(--surface) 80%, transparent) 90%);
+  backdrop-filter: blur(1px);
+}
+.campus-scene-question .campus-scene-caption {
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.25rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.campus-scene-question .campus-badge { width: 1.45rem; height: 1.45rem; }
+/* Keep the photograph and its scrim inside the heading and answer area. */
+.campus-question-header { overflow: clip; overflow-clip-margin: 4px; }
+
+.campus-scene-comparison {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  min-height: 6.75rem;
+  margin-bottom: 0.7rem;
+  border-radius: 0.35rem;
+  background: #122329;
+  color: #fff;
+}
+.campus-scene-comparison .campus-photo-layers { z-index: -1; background: #122329; }
+.campus-scene-comparison .campus-photo-layers::after {
+  background: linear-gradient(180deg, transparent 12%, rgb(10 17 23 / 83%) 62%, #0a1117);
+}
+.campus-scene-comparison .campus-scene-caption {
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  background: rgb(10 17 23 / 65%);
+  backdrop-filter: blur(3px);
+  border-radius: 0 0 0.35rem 0.35rem;
+  font-size: clamp(0.74rem, 1.65vw, 0.95rem);
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+.campus-scene-comparison small { margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+
+.campus-map .map-marker {
+  width: clamp(1.55rem, 4.5vw, 2.3rem);
+  height: clamp(1.55rem, 4.5vw, 2.3rem);
+  padding: 2px;
+  border: 2px solid var(--campus-color);
+  background: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
+  transition: scale 180ms ease-out, opacity 180ms ease-out, box-shadow 180ms ease-out;
+}
+.campus-map .map-marker[aria-pressed="true"] { background: #fff; }
+.campus-map .map-marker[aria-pressed="true"],
+.campus-map .map-marker.map-hover,
+.campus-map .map-marker:focus-visible {
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--campus-color), 0 3px 9px rgb(0 0 0 / 45%);
+}
+.campus-map .map-marker.map-hover { scale: 1.12; }
+.campus-map .map-has-selection .map-marker[aria-pressed="false"]:not(.map-hover, :focus-visible) { opacity: 0.73; }
+.campus-map .map-marker .campus-badge { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.campus-map .map-pulse { border-color: var(--campus-color); }
+.campus-map .map-key-button { display: flex; align-items: center; gap: 0.45rem; }
+.campus-map .map-key-button .campus-badge { width: 1.25rem; height: 1.25rem; }
+
+.campus-credits { margin-bottom: 1rem; }
+.campus-credits summary { color: var(--link); font-weight: 650; cursor: pointer; }
+.campus-credits p { margin: 0.45rem 0; }
+.campus-credits ul { margin: 0; padding-inline-start: 1.35rem; }
+
+@media (max-width: 600px) {
+  .campus-scene-comparison .campus-scene-caption { align-items: flex-start; padding: 0.35rem; gap: 0.3rem; }
+  .campus-scene-comparison .campus-badge { width: 1.15rem; height: 1.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-map .map-marker { transition: none; }
+  .campus-map .map-marker.map-hover { scale: 1; }
+}

@@ -1,4 +1,4 @@
-import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=7";
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=9";
 import { formatPrice, formatSignedPercent, formatSignedPrice } from "./dataRules.js";
 
 export function renderMedianChangeChart(chart, { ranking, unranked }) {
