@@ -1,10 +1,10 @@
 import { renderRankedBarChart } from "./campusBarChart.js?v=9";
-import { showCampusCredits, updateQuestionCampus } from "./campusScenes.js";
+import { showCampusCredits, updateQuestionCampus } from "./campusScenes.js?v=10";
 import { resetChartTooltip } from "./chartTooltip.js?v=9";
 import { formatCount, formatDays, formatMiles, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=6";
 import { renderDistanceHistogram } from "./distanceHistogram.js?v=9";
 import { renderMedianChangeChart } from "./divergingChart.js?v=9";
-import { setupExploration } from "./exploration.js?v=9";
+import { setupExploration } from "./exploration.js?v=10";
 import { renderSalesColumns } from "./monthlySalesChart.js?v=9";
 import { priceChartScale, renderPriceChart } from "./priceChart.js?v=9";
 import { setupBudgetControl, setupPriceRangeControl } from "./priceRangeControl.js?v=6";
