@@ -1,18 +1,19 @@
 :root {
   --section-inset: 1rem;
-  --section-motion: 220ms var(--ease-out);
+  --section-motion: 200ms ease-out;
 }
 
 #report > section, [data-section-anchor] { scroll-margin-top: var(--section-inset); }
 #report { min-width: 0; }
 .section-rail { display: none; }
 .section-navigation { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 0.35rem; }
-.section-group + .section-group { margin-top: 0.65rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.section-group + .section-group { margin-top: 0.75rem; }
 .section-group p {
   margin: 0;
   padding: 0.25rem 0.65rem;
   color: var(--muted);
-  font: 500 0.68rem/1.4 var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
@@ -22,6 +23,7 @@
   margin: 1px 0;
   padding: 0.34rem 0.65rem;
   border-inline-start: 2px solid transparent;
+  border-radius: 0.3rem;
   color: var(--text);
   font-size: 0.84rem;
   font-weight: 550;
@@ -30,7 +32,7 @@
   transition: background-color var(--section-motion), border-color var(--section-motion), color var(--section-motion);
 }
 .section-group a:hover { background: var(--surface); color: var(--accent); }
-.section-group a[aria-current="location"] { border-inline-start-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.section-group a[aria-current="location"] { border-inline-start-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .section-group a:focus-visible { outline-offset: -2px; }
 .section-group-interactive::after {
   content: "";
@@ -39,7 +41,7 @@
   width: 0.38rem;
   height: 0.38rem;
   border-radius: 50%;
-  background: var(--editorial);
+  background: var(--accent);
   vertical-align: 0.1em;
 }
 
@@ -50,12 +52,12 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0.4rem;
-  border: 1px solid var(--control-line);
-  border-radius: 0.125rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
   background: var(--surface);
   color: var(--accent);
   cursor: pointer;
-  font: 650 0.875rem/1.25 var(--sans);
+  font: 650 0.875rem/1.25 system-ui, sans-serif;
   transition: background-color var(--section-motion);
 }
 .section-button:hover { background: var(--accent-soft); }
@@ -67,7 +69,7 @@
   inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
   z-index: 6;
   padding-inline: 0.75rem;
-  border-radius: 0.125rem;
+  border-radius: 2rem;
   box-shadow: 0 3px 12px rgb(0 0 0 / 18%);
 }
 body:has(.section-drawer[open]) { overflow: hidden; }
@@ -100,11 +102,12 @@ body:has(.section-drawer[open]) { overflow: hidden; }
 .section-drawer .section-group a:hover { background: var(--page); }
 
 @media (min-width: 1024px) {
+  body > main { max-width: 86rem; }
   .report-layout {
     display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-columns: 14.5rem minmax(0, 1fr);
     align-items: start;
-    gap: clamp(0.85rem, 2.2vw, 2rem);
+    gap: clamp(0.85rem, 2vw, 1.75rem);
   }
   .report-layout[data-sections-collapsed] { grid-template-columns: 3rem minmax(0, 1fr); }
   .section-rail {
