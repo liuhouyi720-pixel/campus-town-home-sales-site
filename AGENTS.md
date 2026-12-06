@@ -11,5 +11,6 @@ Rules:
 - Every graded question imports shared calculations, scope, ranking, and formatting from `src/dataRules.js` as applicable. Q1–Q6 receive the full dataset and apply their own question rules. Q7–Q10 each update their written answer and chart from their own controls.
 - Work in small steps. Before a large change, describe your plan and wait for my approval.
 - After each change, tell me what you changed and how I can check it in my browser, on the live site or in the pull request. I don't install tools, run code or start a local server on my own computer, so don't ask me to.
+- When you are done, commit the changes and open a pull request into main.
 - Never put passwords, API keys or other secrets in any file.
 - .github/workflows/pages.yml publishes the repository's files to GitHub Pages, as they are, each time main is pushed. Only add a build step to it if we move to a framework that needs one.
