@@ -24,7 +24,6 @@ export function createCampusMap(root, rows, selectCampus) {
     button.type = "button";
     button.className = "map-marker";
     const media = campusMedia.get(name);
-    button.style.setProperty("--campus-color", media.primaryColor);
     button.append(campusBadge(media));
     button.setAttribute("aria-label", name);
     const pulse = document.createElement("span");
