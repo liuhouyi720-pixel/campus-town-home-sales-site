@@ -1,6 +1,6 @@
 import { formatCount, formatDays, formatMiles, formatPrice } from "./dataRules.js?v=6";
 import { animateMetric, chartTransition } from "./chartMotion.js";
-import { createCampusMap } from "./campusMap.js?v=10";
+import { createCampusMap } from "./campusMap.js?v=13";
 import { createCampusScene } from "./campusScenes.js?v=10";
 import { setupPriceRangeControl } from "./priceRangeControl.js?v=6";
 import { citySummaries, defaults, explorationData, explorationSales, featureFields, featureOptions, matchPlace, readExploreFilters, saleSummary, writeExploreFilters } from "./explorationData.js";
