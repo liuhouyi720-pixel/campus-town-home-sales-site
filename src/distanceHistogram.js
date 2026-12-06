@@ -1,4 +1,4 @@
-import { formatMiles } from "./dataRules.js?v=6";
+import { formatMetric, formatMiles } from "./dataRules.js?v=6";
 import { renderSalesColumns } from "./monthlySalesChart.js?v=9";
 
 export function renderDistanceHistogram(chart, { bins, median }) {
@@ -9,11 +9,11 @@ export function renderDistanceHistogram(chart, { bins, median }) {
   plot.style.setProperty("--median-position", `${median / maximum * 100}%`);
   figure.querySelector("#q10-median-label").textContent = `Median ${formatMiles(median)}`;
   const ticks = figure.querySelectorAll(".histogram-ticks span");
-  for (const [index, tick] of ticks.entries()) tick.textContent = String(maximum * index / (ticks.length - 1));
+  for (const [index, tick] of ticks.entries()) tick.textContent = formatMetric(maximum * index / (ticks.length - 1));
 
   const bars = bins.map(({ start, end, count }, index) => ({
     shortName: "",
-    name: `${start} to ${index === bins.length - 1 ? "" : "under "}${end} miles`,
+    name: `${formatMetric(start)} to ${index === bins.length - 1 ? "" : "under "}${formatMiles(end)}`,
     count
   }));
   renderSalesColumns(chart, { bars, peakCount: Math.max(...bins.map(bin => bin.count)) });
