@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;display=swap" rel="stylesheet">
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="src/sectionNavigation.css">
   <script>
     const themeKey = "college-town-report-theme";
     const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -105,9 +106,6 @@
     }
     .theme-toggle[aria-pressed="true"] .theme-switch { background: var(--link); }
     .theme-toggle[aria-pressed="true"] .theme-switch::after { inset-inline-start: 1.0625rem; }
-    nav { grid-column: 1 / -1; }
-    nav ul { display: flex; flex-wrap: wrap; gap: 0.45rem 1.5rem; margin: 0; padding: 0; list-style: none; }
-    nav a { font-weight: 600; }
     .panel { margin-bottom: 1.25rem; padding: clamp(1rem, 3.5vw, 2.25rem); background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; }
     .answer { max-width: 65ch; font-size: 1.125rem; }
     .note { color: var(--muted); font-size: 0.875rem; }
@@ -573,28 +571,67 @@
       <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
         Dark mode <span class="theme-switch" aria-hidden="true"></span>
       </button>
-      <nav aria-label="Report questions">
-        <ul>
-          <li><a href="#explore">Explore sales</a></li>
-          <li><a href="#q1">Q1. Highest median</a></li>
-          <li><a href="#q2">Q2. Largest mean–median gap</a></li>
-          <li><a href="#q3">Q3. Changes in mean price rank</a></li>
-          <li><a href="#q4">Q4. Campus median price changes</a></li>
-          <li><a href="#q5">Q5. Campus days on market</a></li>
-          <li><a href="#q6">Q6. Campus property tax burden</a></li>
-          <li><a href="#q7">Q7. City prices by bedroom count</a></li>
-          <li><a href="#q8">Q8. Days on market by price range</a></li>
-          <li><a href="#q9">Q9. Monthly sales by city and year</a></li>
-          <li><a href="#q10">Q10. Distance to campus by budget</a></li>
-          <li><a href="#methods">Data &amp; Methods</a></li>
-          <li><a href="#insights">Insights</a></li>
-        </ul>
-      </nav>
     </header>
 
     <p id="status" role="status">Enable JavaScript to calculate the report from the source CSV.</p>
 
-    <div id="report" hidden>
+    <div class="report-layout">
+      <aside id="section-rail" class="section-rail">
+        <button id="section-collapse" class="section-button" type="button" aria-label="Collapse sections" aria-controls="section-navigation" aria-expanded="true" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+        </button>
+        <nav id="section-navigation" class="section-navigation" aria-label="Page sections">
+          <div class="section-group">
+            <p>Explore</p>
+            <ul>
+              <li><a href="#explore">Overview &amp; Filters</a></li>
+              <li><a href="#campus-map">Campus Map</a></li>
+              <li><a href="#comparison">Side-by-Side Comparison</a></li>
+              <li><a href="#table">Sales Table</a></li>
+            </ul>
+          </div>
+          <div class="section-group">
+            <p>Static Analysis (Q1–Q6)</p>
+            <ul>
+              <li><a href="#q1">Q1 · Highest Median Price</a></li>
+              <li><a href="#q2">Q2 · Mean vs. Median Gap</a></li>
+              <li><a href="#q3">Q3 · Price-Rule Rank Shifts</a></li>
+              <li><a href="#q4">Q4 · 2024–2025 Price Change</a></li>
+              <li><a href="#q5">Q5 · Days on Market</a></li>
+              <li><a href="#q6">Q6 · Property Tax Burden</a></li>
+            </ul>
+          </div>
+          <div class="section-group">
+            <p class="section-group-interactive">Interactive (Q7–Q10)</p>
+            <ul>
+              <li><a href="#q7">Q7 · Price by Bedrooms</a></li>
+              <li><a href="#q8">Q8 · DOM by Price Range</a></li>
+              <li><a href="#q9">Q9 · Monthly Sales Volume</a></li>
+              <li><a href="#q10">Q10 · Distance to Campus</a></li>
+            </ul>
+          </div>
+          <div class="section-group">
+            <p>Notes</p>
+            <ul>
+              <li><a href="#insights">Data Quality &amp; Agent Insights</a></li>
+              <li><a href="#methods">Data &amp; Methods</a></li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+      <button id="section-open" class="section-button" type="button" aria-haspopup="dialog" aria-controls="section-drawer" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        Sections
+      </button>
+      <dialog id="section-drawer" class="section-drawer" aria-labelledby="section-drawer-title">
+        <div class="section-drawer-header">
+          <strong id="section-drawer-title">Sections</strong>
+          <button id="section-close" class="section-button" type="button" aria-label="Close sections" autofocus>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </dialog>
+      <div id="report" hidden>
       <section id="explore" class="panel" aria-labelledby="explore-heading">
         <h2 id="explore-heading">Explore home sales</h2>
         <form id="explore-filters" class="explore-filters">
@@ -633,7 +670,7 @@
         <dl class="explore-stats explore-kpis"><div><dt>Sales</dt><dd data-stat="count">—</dd></div><div><dt>Median sale price</dt><dd data-stat="price">—</dd></div><div><dt>Median days on market</dt><dd data-stat="days">—</dd></div><div><dt>Median campus distance</dt><dd data-stat="miles">—</dd></div></dl>
         <p id="explore-empty" role="status" hidden>No sales match the current filters.</p>
 
-        <h3>Campus area map</h3>
+        <h3 id="campus-map" data-section-anchor>Campus area map</h3>
         <figure class="campus-map">
           <figcaption class="note">Select a marker or campus name to filter these results. Markers represent the center of recorded sale locations. Selected place <strong id="selected-map-place"></strong>.</figcaption>
           <div class="map-view">
@@ -644,7 +681,7 @@
           <div class="map-key" aria-label="Campus area map key"></div>
         </figure>
 
-        <h3>Compare two places</h3>
+        <h3 id="comparison" data-section-anchor>Compare two places</h3>
         <p class="note">Both places use the same year, bedrooms, price, and home-feature filters.</p>
         <div class="compare-grid">
           <div class="compare-card">
@@ -657,7 +694,7 @@
           </div>
         </div>
 
-        <h3>Sales by city</h3>
+        <h3 id="table" data-section-anchor>Sales by city</h3>
         <table class="explore-table">
           <caption>City summaries under the active filters. Select a heading to sort.</caption>
           <thead>
@@ -953,6 +990,7 @@
         <p>The first Q7 deployment exposed a gap in local testing. A browser that had cached the previous JavaScript could display the new question with empty controls. Reproducing the problem with a warm cache led to versioned module URLs. Verifying the calculations against the raw CSV and testing deployed-style navigation cover different kinds of mistakes.</p>
         <p class="note"><a href="AGENT_LOG.md">Project agent log</a></p>
       </section>
+      </div>
     </div>
   </main>
 
@@ -971,10 +1009,11 @@
     applyTheme();
     themeToggle.hidden = false;
   </script>
+  <script type="module" src="src/sectionNavigation.js"></script>
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=7").catch(error => {
+    import("./src/report.js?v=8").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

@@ -394,7 +394,7 @@ async function loadReport() {
     document.getElementById("report").hidden = false;
     status.hidden = true;
     const question = document.getElementById(window.location.hash.slice(1));
-    if (question?.matches("#report > section")) question.scrollIntoView();
+    if (question?.matches("#report > section, #report [data-section-anchor]")) question.scrollIntoView();
   } catch (error) {
     status.textContent = "The home sales data could not be loaded or verified. Reload the page to try again.";
     console.error(error);
