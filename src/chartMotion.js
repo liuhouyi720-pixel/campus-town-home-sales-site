@@ -1,5 +1,5 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const timing = { duration: 300, easing: "cubic-bezier(.2,.65,.3,1)" };
+const timing = { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const counterFrames = new WeakMap();
 
 export function animateMetric(node, target, format) {
