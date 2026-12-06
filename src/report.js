@@ -2,7 +2,7 @@ import { renderRankedBarChart } from "./campusBarChart.js?v=9";
 import { showCampusCredits, updateQuestionCampus } from "./campusScenes.js?v=10";
 import { resetChartTooltip } from "./chartTooltip.js?v=9";
 import { formatCount, formatDays, formatMiles, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=6";
-import { renderDistanceHistogram } from "./distanceHistogram.js?v=9";
+import { renderDistanceHistogram } from "./distanceHistogram.js?v=12";
 import { renderMedianChangeChart } from "./divergingChart.js?v=9";
 import { setupExploration } from "./exploration.js?v=10";
 import { renderSalesColumns } from "./monthlySalesChart.js?v=9";
@@ -215,7 +215,7 @@ function setupBedroomQuestion(rows) {
     if (bedrooms === null) {
       answer.textContent = "No integer bedroom counts are available.";
     } else if (!lowest) {
-      answer.textContent = `No sales with exactly ${formatCount(bedrooms)} ${bedrooms === 1 ? "bedroom" : "bedrooms"} meet the valid-price rule.`;
+      answer.textContent = `No sales with exactly ${formatCount(bedrooms)} ${bedrooms === 1 ? "bedroom" : "bedrooms"} meet the price rule. Try a different bedroom count.`;
     } else {
       const cities = lowest.items;
       const saleCount = count => `${formatCount(count)} ${count === 1 ? "sale" : "sales"}`;
@@ -250,7 +250,7 @@ function setupPriceRangeQuestion(rows) {
     updateQuestionCampus(8, shortest?.items[0]?.label);
     const range = `${formatPrice(minPrice)} to ${formatPrice(maxPrice)}`;
     if (!shortest) {
-      answer.textContent = `No sales from ${range} have a valid listing-to-contract interval.`;
+      answer.textContent = `No sales from ${range} have a valid listing-to-contract interval. Try a wider price range.`;
       figure.hidden = true;
       renderRankedBarChart(chart, { ranking }, "days", { ascending: true, showCount: true });
       return;
@@ -292,7 +292,7 @@ function setupMonthlySalesQuestion(rows) {
     if (!city.value || !year.value) {
       answer.textContent = "The dataset contains no sales with a valid sale date.";
     } else if (result.total === 0) {
-      answer.textContent = `No sales were recorded in ${city.value} in ${year.value}. Total sales for this city and year were 0.`;
+      answer.textContent = `No sales were recorded in ${city.value} in ${year.value}. Total sales for this city and year were 0. Try another year or city.`;
     } else {
       const peak = names.format(result.peaks);
       const verb = result.peaks.length === 1 ? "had the most sales" : "tied for the most sales";
@@ -331,7 +331,7 @@ function setupCampusDistanceQuestion(rows) {
     const result = campusDistanceByBudget(index, campus.value, budget, Number(bedrooms.value || Infinity));
     updateQuestionCampus(10, campus.value);
     if (!result.count) {
-      answer.textContent = "No sales match this campus area, maximum budget, and minimum bedroom count.";
+      answer.textContent = "No sales match these filters. Try raising the budget, lowering the minimum bedroom count, or choosing a different campus area.";
       resetChartTooltip(chart);
       chart.replaceChildren();
       figure.hidden = true;
@@ -382,7 +382,6 @@ function renderPriceRuleInsight(q1, q2, q3) {
 
 async function loadReport() {
   const status = document.getElementById("status");
-  status.textContent = "Loading the home sales data…";
   try {
     const response = await fetch("data/college_town_home_sales.csv");
     if (!response.ok) throw new Error(`CSV request failed with status ${response.status}.`);
