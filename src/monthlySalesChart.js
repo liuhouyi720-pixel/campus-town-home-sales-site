@@ -1,4 +1,5 @@
-import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
+import { chartTransition } from "./chartMotion.js";
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=7";
 import { formatCount } from "./dataRules.js?v=3";
 
 function element(tag, className, text) {
@@ -14,6 +15,7 @@ export function renderSalesColumns(chart, { bars, peakCount }) {
   const axis = chart.closest("figure").querySelector(".monthly-y-axis");
   axis.replaceChildren(...[scale, scale / 2, 0].map(value => element("span", "", formatCount(value))));
 
+  const finishTransition = chartTransition(chart, ".monthly-bar", "height");
   resetChartTooltip(chart);
   chart.replaceChildren();
   for (const { shortName, name, count, peak } of bars) {
@@ -33,6 +35,8 @@ export function renderSalesColumns(chart, { bars, peakCount }) {
     row.append(trigger);
     addChartTooltip(row, trigger, `${chart.id}-details-${chart.childElementCount}`,
       `${name} · ${sales}${peak ? " · Peak month" : ""}`);
+    row.dataset.motionKey = name;
     chart.append(row);
   }
+  finishTransition();
 }

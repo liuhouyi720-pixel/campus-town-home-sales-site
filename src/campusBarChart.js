@@ -1,4 +1,5 @@
-import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
+import { chartTransition } from "./chartMotion.js";
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=7";
 import { formatCount, formatDays, formatMetric, formatPercent, formatPrice } from "./dataRules.js?v=6";
 
 const metrics = {
@@ -44,6 +45,7 @@ export function renderRankedBarChart(chart, { ranking, unranked = [] }, metric, 
   const tickLabels = chart.closest("figure").querySelectorAll(".campus-bar-ticks span");
   for (const [index, tick] of tickLabels.entries()) tick.textContent = formatTick(index * scale / 2);
 
+  const finishTransition = showCount ? chartTransition(chart, ".campus-bar", "width") : () => {};
   resetChartTooltip(chart);
   chart.replaceChildren();
   for (const group of [...ranking, { rank: null, items: unranked }]) {
@@ -73,9 +75,9 @@ export function renderRankedBarChart(chart, { ranking, unranked = [] }, metric, 
       const track = element("div", `bar-track campus-bar-track ${metric}-track`);
       track.setAttribute("aria-hidden", "true");
       const metricValue = valueFor(campus);
-      if (metricValue !== null) {
+      if (metricValue !== null || showCount) {
         const bar = element("span", `bar campus-bar ${metric}-bar`);
-        bar.style.width = `${metricValue / scale * 100}%`;
+        bar.style.width = `${(metricValue ?? 0) / scale * 100}%`;
         track.append(bar);
       }
 
@@ -83,7 +85,9 @@ export function renderRankedBarChart(chart, { ranking, unranked = [] }, metric, 
       row.append(label, track, element("span", "chart-value campus-chart-value", value));
       const tooltip = [campus.label, ...details(campus, value), distinction].filter(Boolean);
       addChartTooltip(row, trigger, `${chart.id}-details-${chart.childElementCount}`, tooltip.join(" · "));
+      row.dataset.motionKey = campus.label;
       chart.append(row);
     }
   }
+  finishTransition();
 }

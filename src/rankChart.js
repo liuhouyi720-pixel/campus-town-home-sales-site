@@ -1,4 +1,4 @@
-import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=7";
 import { formatCount, formatPrice } from "./dataRules.js";
 
 function positionGroups(groups) {
