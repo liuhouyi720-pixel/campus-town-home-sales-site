@@ -1,4 +1,5 @@
 import { campusKey, groupBy } from "./dataRules.js?v=6";
+import { addChartTooltip } from "./chartTooltip.js?v=7";
 
 const width = 972;
 const height = 575;
@@ -22,8 +23,10 @@ export function createCampusMap(root, rows, selectCampus) {
     button.textContent = String(index + 1);
     button.className = "map-marker";
     button.setAttribute("aria-label", name);
-    button.title = name;
-    button.addEventListener("click", () => selectCampus(value));
+    const pulse = document.createElement("span");
+    pulse.className = "map-pulse";
+    pulse.setAttribute("aria-hidden", "true");
+    button.append(pulse);
     markers.append(button);
 
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -35,8 +38,24 @@ export function createCampusMap(root, rows, selectCampus) {
     label.type = "button";
     label.className = "map-key-button";
     label.textContent = `${index + 1}. ${name}`;
-    label.addEventListener("click", () => selectCampus(value));
     key.append(label);
+
+    function select() {
+      selectCampus(value);
+      if (button.getAttribute("aria-pressed") === "true" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        pulse.getAnimations().forEach(animation => animation.cancel());
+        pulse.animate([{ transform: "scale(1)", opacity: 0.8 }, { transform: "scale(1.9)", opacity: 0 }],
+          { duration: 400, easing: "ease-out" });
+      }
+    }
+    const highlight = visible => {
+      button.classList.toggle("map-hover", visible);
+      label.classList.toggle("map-hover", visible);
+    };
+    button.addEventListener("click", select);
+    label.addEventListener("click", select);
+    addChartTooltip(button, button, `map-tooltip-${index}`, name, highlight, root);
+    addChartTooltip(label, label, `map-key-tooltip-${index}`, name, highlight, root);
 
     button.hidden = !coords.length;
     line.hidden = !coords.length;

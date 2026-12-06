@@ -139,17 +139,22 @@
     .gap, .sale-count { display: block; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
     .tie-label { font-weight: 700; }
     .chart-tooltip {
-      position: absolute;
-      inset-block-start: calc(100% - 0.25rem);
-      inset-inline-start: 0.6rem;
-      z-index: 1;
-      max-width: min(30rem, calc(100% - 1.2rem));
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 5;
+      width: max-content;
+      max-width: min(24rem, calc(100vw - 24px));
+      pointer-events: none;
+      overflow-wrap: anywhere;
       padding: 0.45rem 0.65rem;
       border: 1px solid var(--muted);
       border-radius: 0.35rem;
       background: var(--surface);
       color: var(--text);
       font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 3px 10px rgb(0 0 0 / 18%);
     }
     .series, .chart-axis { display: grid; grid-template-columns: minmax(0, 1fr) 7.25rem; gap: 0.65rem; align-items: center; }
     .series + .series { margin-top: 0.25rem; }
@@ -158,7 +163,7 @@
       background: repeating-linear-gradient(to right, var(--gridline) 0 1px, transparent 1px 25%), var(--track);
       border-right: 1px solid var(--gridline);
     }
-    .bar { display: block; height: 100%; border-radius: 0 0.2rem 0.2rem 0; }
+    .bar { display: block; height: 100%; max-width: 100%; border-radius: 0 0.2rem 0.2rem 0; }
     .chart-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .chart-leader .chart-value { font-weight: 700; }
     .axis-row { padding: 0 0.6rem 0.35rem; align-items: end; color: var(--muted); font-size: 0.75rem; }
@@ -235,8 +240,6 @@
       background: var(--median);
       vertical-align: middle;
     }
-    .slope-plot .chart-tooltip { z-index: 3; inset-inline-start: 0; width: min(24rem, 72vw); max-width: none; }
-    .slope-right .chart-tooltip { inset-inline-start: auto; inset-inline-end: 0; }
     .campus-chart-grid {
       display: grid;
       grid-template-columns: minmax(12rem, 1.15fr) minmax(0, 2fr) minmax(5rem, auto);
@@ -421,12 +424,6 @@
     }
     .monthly-label { margin-top: 0.3rem; font-size: clamp(0.65rem, 2vw, 0.85rem); }
     .monthly-peak :is(.monthly-count, .monthly-label) { color: var(--link); font-weight: 700; }
-    .monthly-chart .chart-tooltip {
-      inset-block-start: 0;
-      inset-inline-start: 50%;
-      width: max-content;
-      transform: translateX(-50%);
-    }
     .monthly-x-label { margin: 0.3rem 0 0; padding-inline-start: 2.85rem; text-align: center; }
     .distance-controls { max-width: 34rem; }
     .budget-controls { max-width: 34rem; }
@@ -441,11 +438,14 @@
       position: absolute;
       inset-block: 0;
       inset-inline-start: var(--median-position);
+      transition: inset-inline-start 300ms cubic-bezier(.2,.65,.3,1);
       border-inline-start: 2px dashed var(--mean);
       pointer-events: none;
       z-index: 1;
     }
-    .histogram-bars .chart-tooltip { z-index: 2; }
+    @media (prefers-reduced-motion: reduce) {
+      .histogram-bars::after { transition: none; }
+    }
     .histogram-key i { width: 0; height: 0.9rem; margin-inline: 0.3rem; border-left: 2px dashed var(--mean); border-radius: 0; }
     .histogram-ticks { grid-column: 2; margin-top: 0.25rem; }
     .histogram-chart .ticks.histogram-ticks span { visibility: visible; }
@@ -462,6 +462,11 @@
       min-height: 2.75rem; padding: 0.35rem 0.75rem; border: 1px solid var(--muted);
       border-radius: 0.35rem; background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
     }
+    #explore-place-chip:not([hidden]) {
+      display: inline-flex; align-items: center; gap: 0.55rem;
+      border-color: var(--link); border-radius: 2rem; background: var(--leader); color: var(--link);
+    }
+    #explore-place-chip:hover { text-decoration: underline; }
     #explore-price-range { margin: 1rem 0; }
     #explore h3, #insights h3 { margin: 1.75rem 0 0.45rem; font-size: 1.2rem; }
     .explore-stats { display: grid; gap: 0.55rem; margin: 0; }
@@ -481,14 +486,18 @@
       transform: translate(-50%, -50%); pointer-events: auto; border: 1px solid var(--link); border-radius: 50%;
       color: var(--link); background: var(--surface); font: 700 0.7rem/1 system-ui, sans-serif; cursor: pointer;
     }
-    .map-marker:hover, .map-marker:focus-visible { z-index: 1; }
+    .map-marker.map-hover, .map-marker:focus-visible { z-index: 1; box-shadow: 0 0 0 2px var(--link); }
+    .map-pulse {
+      position: absolute; inset: -1px; border: 2px solid var(--link); border-radius: 50%;
+      opacity: 0; pointer-events: none;
+    }
     .map-marker[aria-pressed="true"] { background: var(--link); color: var(--surface); }
     .map-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.25rem 0.6rem; }
     .map-key-button {
       min-height: 2rem; padding: 0.2rem 0.35rem; border: 0; border-radius: 0.2rem; background: transparent;
       color: var(--link); font: inherit; text-align: left; cursor: pointer;
     }
-    .map-key-button[aria-pressed="true"], .map-key-button:hover { background: var(--leader); text-decoration: underline; }
+    .map-key-button[aria-pressed="true"], .map-key-button.map-hover { background: var(--leader); text-decoration: underline; }
     .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .compare-card { padding: 0.65rem; border: 1px solid var(--line); border-radius: 0.4rem; }
     .compare-card select { margin-bottom: 0.65rem; }
@@ -497,6 +506,12 @@
     .explore-table :is(th, td) { padding: 0.42rem 0.25rem; border-bottom: 1px solid var(--line); text-align: right; }
     .explore-table th:first-child { width: 25%; text-align: left; overflow-wrap: anywhere; }
     .explore-table th:nth-child(2) { width: 12%; }
+    .explore-table tbody tr { position: relative; }
+    .explore-volume { position: relative; isolation: isolate; }
+    .explore-sale-bar {
+      position: absolute; inset-block: 25%; inset-inline-start: 0; z-index: -1; max-width: 100%;
+      background: var(--leader); border-inline-start: 2px solid var(--median); pointer-events: none;
+    }
     .explore-table td { font-variant-numeric: tabular-nums; }
     .explore-table button {
       width: 100%; padding: 0; border: 0; color: var(--link); background: transparent;
@@ -611,6 +626,7 @@
           </fieldset>
           <div class="explore-actions">
             <button id="explore-reset" type="button">Reset filters</button>
+            <button id="explore-place-chip" type="button" hidden><span></span><span aria-hidden="true">×</span></button>
             <a id="explore-link" href="#explore">Link to these filters</a>
           </div>
         </form>
@@ -958,7 +974,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=6").catch(error => {
+    import("./src/report.js?v=7").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

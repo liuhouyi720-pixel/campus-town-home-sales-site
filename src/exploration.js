@@ -1,5 +1,6 @@
 import { formatCount, formatDays, formatMiles, formatPrice } from "./dataRules.js?v=6";
-import { createCampusMap } from "./campusMap.js";
+import { animateMetric, chartTransition } from "./chartMotion.js";
+import { createCampusMap } from "./campusMap.js?v=7";
 import { setupPriceRangeControl } from "./priceRangeControl.js?v=6";
 import { citySummaries, defaults, explorationData, explorationSales, featureFields, featureOptions, matchPlace, readExploreFilters, saleSummary, writeExploreFilters } from "./explorationData.js";
 
@@ -21,9 +22,11 @@ function fillOptions(select, entries, emptyLabel) {
     ...entries.map(([label, value]) => new Option(label, value)));
 }
 
-function displayStats(root, stats) {
+function displayStats(root, stats, animate = false) {
   for (const [key, formatter] of Object.entries(formatters)) {
-    root.querySelector(`[data-stat="${key}"]`).textContent = stats[key] === null ? "—" : formatter(stats[key]);
+    const node = root.querySelector(`[data-stat="${key}"]`);
+    if (animate) animateMetric(node, stats[key], formatter);
+    else node.textContent = stats[key] === null ? "—" : formatter(stats[key]);
   }
 }
 
@@ -49,17 +52,30 @@ function sortableTable(table) {
       if (b[column] === null) return -1;
       return direction * (a[column] - b[column]) || a.city.localeCompare(b.city);
     });
+    const finishTransition = chartTransition(body, ".explore-sale-bar", "width");
+    const maximum = Math.max(1, ...ordered.map(item => item.count));
     body.replaceChildren();
     for (const item of ordered) {
       const row = body.insertRow();
+      row.dataset.motionKey = item.city;
       const name = document.createElement("th");
       name.scope = "row";
       name.textContent = item.city;
       row.append(name);
       for (const [key, formatter] of Object.entries(formatters)) {
-        row.insertCell().textContent = item[key] === null ? "—" : formatter(item[key]);
+        const cell = row.insertCell();
+        cell.textContent = item[key] === null ? "—" : formatter(item[key]);
+        if (key === "count") {
+          cell.className = "explore-volume";
+          const bar = document.createElement("span");
+          bar.className = "explore-sale-bar";
+          bar.setAttribute("aria-hidden", "true");
+          bar.style.width = `${item.count / maximum * 100}%`;
+          cell.prepend(bar);
+        }
       }
     }
+    finishTransition();
   }
 
   for (const header of headers) {
@@ -84,11 +100,13 @@ export function setupExploration(rows) {
   const selects = [...filters.querySelectorAll("select")];
   const compare = [...root.querySelectorAll("[data-compare-place]")];
   const link = root.querySelector("#explore-link");
+  const chip = root.querySelector("#explore-place-chip");
+  const placeSelect = filters.elements.namedItem("place");
   let state = readExploreFilters(new URLSearchParams(location.search), model);
   let narrowed = [];
   filters.addEventListener("submit", event => event.preventDefault());
 
-  fillPlaceOptions(filters.elements.namedItem("place"), model, true);
+  fillPlaceOptions(placeSelect, model, true);
   fillOptions(filters.elements.namedItem("year"), model.years.map(value => [value, value]), "All years");
   fillOptions(filters.elements.namedItem("beds"), model.beds.map(value => [value, value]), "Any bedrooms");
   for (const key of Object.keys(featureFields)) {
@@ -100,10 +118,15 @@ export function setupExploration(rows) {
     select.addEventListener("change", drawComparison);
   }
 
-  const highlightMap = createCampusMap(root.querySelector(".campus-map"), rows, value => {
-    state.place = state.place === value ? "" : value;
-    filters.elements.namedItem("place").value = state.place;
+  function setPlace(value) {
+    state.place = value;
+    placeSelect.value = value;
     render();
+  }
+  const highlightMap = createCampusMap(root.querySelector(".campus-map"), rows, value => setPlace(state.place === value ? "" : value));
+  chip.addEventListener("click", () => {
+    setPlace("");
+    placeSelect.focus();
   });
   const updateTable = sortableTable(root.querySelector("table"));
 
@@ -117,11 +140,15 @@ export function setupExploration(rows) {
   function render() {
     narrowed = explorationSales(model.sales, state);
     const visible = narrowed.filter(row => matchPlace(row, state.place));
-    displayStats(root.querySelector(".explore-kpis"), saleSummary(visible));
+    displayStats(root.querySelector(".explore-kpis"), saleSummary(visible), true);
     root.querySelector("#explore-empty").hidden = visible.length !== 0;
     updateTable(citySummaries(visible));
     highlightMap(state.place);
-    root.querySelector("#selected-map-place").textContent = model.places.get(state.place) ?? "All places";
+    const place = model.places.get(state.place);
+    root.querySelector("#selected-map-place").textContent = place ?? "All places";
+    chip.hidden = !place;
+    chip.querySelector("span").textContent = place ? `Filtered by: ${place}` : "";
+    if (place) chip.setAttribute("aria-label", `Filtered by: ${place}. Remove place filter`);
     drawComparison();
 
     const url = writeExploreFilters(new URL(location.href), state);

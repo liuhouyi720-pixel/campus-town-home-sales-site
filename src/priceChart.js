@@ -1,4 +1,5 @@
-import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js";
+import { chartTransition } from "./chartMotion.js";
+import { addChartTooltip, resetChartTooltip } from "./chartTooltip.js?v=7";
 import { formatCount, formatPercent, formatPrice } from "./dataRules.js?v=2";
 
 function element(tag, className, text) {
@@ -17,6 +18,7 @@ export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean
   const ticks = chart.closest("figure").querySelector(".ticks");
   ticks.replaceChildren(...[0, 0.25, 0.5, 0.75, 1].map(fraction => element("span", "", formatPrice(fraction * scale))));
 
+  const finishTransition = showCount ? chartTransition(chart, ".bar", "width") : () => {};
   resetChartTooltip(chart);
   chart.replaceChildren();
   const groups = [...ranking, { rank: null, items: unranked }];
@@ -65,7 +67,9 @@ export function renderPriceChart(chart, { ranking, unranked }, scale, { showMean
       ];
       row.append(label, bars);
       addChartTooltip(row, trigger, `${chart.id}-details-${chart.childElementCount}`, details.join(" · "));
+      row.dataset.motionKey = city.label;
       chart.append(row);
     }
   }
+  finishTransition();
 }
