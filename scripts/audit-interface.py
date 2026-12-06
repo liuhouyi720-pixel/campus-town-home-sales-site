@@ -326,8 +326,8 @@ def audit():
             for theme in ("light", "dark"):
                 expect(page.locator("html")).to_have_attribute("data-theme", theme)
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), (width, theme)
-                assert page.locator(".map-view img").evaluate("img => img.complete && !!img.naturalWidth")
-                assert (page.locator(".map-view img").evaluate("img => getComputedStyle(img).filter") != "none") == (theme == "dark")
+                assert page.locator(".map-view > img").evaluate("img => img.complete && !!img.naturalWidth")
+                assert (page.locator(".map-view > img").evaluate("img => getComputedStyle(img).filter") != "none") == (theme == "dark")
                 page.get_by_role("button", name="Dark mode").click()
         page.set_viewport_size({"width": 320, "height": 900})
         page.locator(".map-view").scroll_into_view_if_needed()

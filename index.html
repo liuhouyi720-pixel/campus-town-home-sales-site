@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;display=swap" rel="stylesheet">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/sectionNavigation.css">
+  <link rel="stylesheet" href="src/campusMedia.css">
   <script>
     const themeKey = "college-town-report-theme";
     const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -474,10 +475,10 @@
     .explore-stats dd { margin: 0.2rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
     .campus-map { margin-top: 0; }
     .map-view { position: relative; max-width: 54rem; margin: 0.7rem auto; aspect-ratio: 972 / 575; }
-    .map-view img, .map-leaders, .map-markers {
+    .map-view > img, .map-leaders, .map-markers {
       position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
     }
-    [data-theme="dark"] .map-view img { filter: brightness(0.37) saturate(0.8); }
+    [data-theme="dark"] .map-view > img { filter: brightness(0.37) saturate(0.8); }
     .map-leaders line { stroke: var(--muted); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
     .map-marker {
       position: absolute; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; padding: 0;
@@ -672,7 +673,7 @@
 
         <h3 id="campus-map" data-section-anchor>Campus area map</h3>
         <figure class="campus-map">
-          <figcaption class="note">Select a marker or campus name to filter these results. Markers represent the center of recorded sale locations. Selected place <strong id="selected-map-place"></strong>.</figcaption>
+          <figcaption class="note">Select a marker or campus name to filter these results. Markers represent the center of recorded sale locations. Marker statistics use the active filters within each campus area. Selected place <strong id="selected-map-place"></strong>.</figcaption>
           <div class="map-view">
             <img src="src/us-states.svg" alt="">
             <svg class="map-leaders" viewBox="0 0 972 575" aria-hidden="true"></svg>
@@ -979,6 +980,11 @@
         <p>Q6 sums annual tax and sale price for the same sales, using a tax greater than zero and strictly below 10% of the sale price. Q7 uses an exact bedroom count. Q8 uses inclusive price limits and valid days on market. Q9 counts every sale with a valid closing date and includes zero-sale months. Q10 uses an inclusive maximum budget and minimum bedroom count.</p>
         <p>Exploration uses the valid-price scope and applies its filters to the summary cards and city table. Comparisons use the same filters with each chosen place. Unknown home features include blank or unreported values. All ten question cards use their own scopes and controls. Prices display as whole dollars. Percentages, days, and miles display to one decimal place. Rankings and ties use values before display rounding.</p>
         <p><cite>College-town home sales dataset, version 1.0 (2026)</cite>. University of Illinois–Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. <a href="docs/data_description_sheet.md">Data description</a> · <a href="data/college_town_home_sales.csv" download>Download the CSV</a></p>
+        <details class="campus-credits" hidden>
+          <summary>Campus Photography Credits</summary>
+          <p class="note">Photos from Wikimedia Commons, resized and converted to WebP for this report.</p>
+          <ul id="campus-picture-credits"></ul>
+        </details>
         <p class="note">Map boundaries from the US Census Bureau's 2017 cartographic boundaries, via <a href="https://github.com/topojson/us-atlas">US Atlas</a>.</p>
       </section>
 
@@ -1013,7 +1019,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=8").catch(error => {
+    import("./src/report.js?v=9").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

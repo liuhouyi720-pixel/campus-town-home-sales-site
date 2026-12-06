@@ -1,5 +1,5 @@
 import { formatMiles } from "./dataRules.js?v=6";
-import { renderSalesColumns } from "./monthlySalesChart.js?v=7";
+import { renderSalesColumns } from "./monthlySalesChart.js?v=9";
 
 export function renderDistanceHistogram(chart, { bins, median }) {
   const figure = chart.closest("figure");

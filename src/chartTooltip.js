@@ -61,15 +61,6 @@ export function resetChartTooltip(chart) {
 export function addChartTooltip(region, trigger, id, text, onVisibilityChange, parent = region) {
   const node = document.createElement("div");
   node.className = "chart-tooltip";
-  const [heading, ...details] = text.split(" · ");
-  const title = document.createElement("strong");
-  title.textContent = heading;
-  node.append(title);
-  for (const detail of details) {
-    const line = document.createElement("span");
-    line.textContent = detail;
-    node.append(" · ", line);
-  }
   node.id = id;
   node.setAttribute("role", "tooltip");
   node.hidden = true;
@@ -77,6 +68,26 @@ export function addChartTooltip(region, trigger, id, text, onVisibilityChange, p
   parent.append(node);
 
   const tooltip = { node, region, trigger, onVisibilityChange };
+  let currentText;
+  function updateText(nextText) {
+    if (currentText === nextText) return;
+    currentText = nextText;
+    const [heading, ...details] = nextText.split(" · ");
+    const title = document.createElement("strong");
+    title.textContent = heading;
+    node.replaceChildren(title);
+    for (const detail of details) {
+      const line = document.createElement("span");
+      line.textContent = detail;
+      node.append(" · ", line);
+    }
+    if (activeTooltip === tooltip) {
+      tooltip.size = node.getBoundingClientRect();
+      positionTooltip(tooltip);
+    }
+  }
+  updateText(text);
+
   const pointer = event => ({ x: event.clientX, y: event.clientY });
   region.addEventListener("pointerenter", event => {
     if (event.pointerType !== "touch") showTooltip(tooltip, pointer(event));
@@ -100,4 +111,5 @@ export function addChartTooltip(region, trigger, id, text, onVisibilityChange, p
     trigger.focus({ preventScroll: true });
     showTooltip(tooltip, event.detail && event.pointerType !== "touch" ? pointer(event) : undefined);
   });
+  return updateText;
 }

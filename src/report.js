@@ -1,13 +1,14 @@
-import { renderRankedBarChart } from "./campusBarChart.js?v=7";
-import { resetChartTooltip } from "./chartTooltip.js?v=7";
+import { renderRankedBarChart } from "./campusBarChart.js?v=9";
+import { showCampusCredits, updateQuestionCampus } from "./campusScenes.js";
+import { resetChartTooltip } from "./chartTooltip.js?v=9";
 import { formatCount, formatDays, formatMiles, formatPercent, formatPrice, formatSignedPercent, MAX_SALE_PRICE, MIN_SALE_PRICE, parseSalesCsv, verifyDataset } from "./dataRules.js?v=6";
-import { renderDistanceHistogram } from "./distanceHistogram.js?v=7";
-import { renderMedianChangeChart } from "./divergingChart.js?v=7";
-import { setupExploration } from "./exploration.js?v=7";
-import { renderSalesColumns } from "./monthlySalesChart.js?v=7";
-import { priceChartScale, renderPriceChart } from "./priceChart.js?v=7";
+import { renderDistanceHistogram } from "./distanceHistogram.js?v=9";
+import { renderMedianChangeChart } from "./divergingChart.js?v=9";
+import { setupExploration } from "./exploration.js?v=9";
+import { renderSalesColumns } from "./monthlySalesChart.js?v=9";
+import { priceChartScale, renderPriceChart } from "./priceChart.js?v=9";
 import { setupBudgetControl, setupPriceRangeControl } from "./priceRangeControl.js?v=6";
-import { formatRankChange, renderRankChart } from "./rankChart.js?v=7";
+import { formatRankChange, renderRankChart } from "./rankChart.js?v=9";
 import { highestMedianPrice } from "./questions/q1.js?v=2";
 import { largestMeanMedianGap } from "./questions/q2.js";
 import { compareMeanPriceRanks } from "./questions/q3.js";
@@ -210,6 +211,7 @@ function setupBedroomQuestion(rows) {
     const bedrooms = select.value === "" ? null : Number(select.value);
     const result = medianPricesByBedrooms(rows, bedrooms);
     const lowest = result.ranking[0];
+    updateQuestionCampus(7, lowest?.items[0]?.label);
     if (bedrooms === null) {
       answer.textContent = "No integer bedroom counts are available.";
     } else if (!lowest) {
@@ -245,6 +247,7 @@ function setupPriceRangeQuestion(rows) {
     const result = cityDaysOnMarketByPrice(sales, minPrice, maxPrice);
     const { ranking } = result;
     const shortest = ranking[0];
+    updateQuestionCampus(8, shortest?.items[0]?.label);
     const range = `${formatPrice(minPrice)} to ${formatPrice(maxPrice)}`;
     if (!shortest) {
       answer.textContent = `No sales from ${range} have a valid listing-to-contract interval.`;
@@ -285,6 +288,7 @@ function setupMonthlySalesQuestion(rows) {
 
   function update() {
     const result = monthlyCitySales(index, city.value, Number(year.value));
+    updateQuestionCampus(9, city.value);
     if (!city.value || !year.value) {
       answer.textContent = "The dataset contains no sales with a valid sale date.";
     } else if (result.total === 0) {
@@ -325,6 +329,7 @@ function setupCampusDistanceQuestion(rows) {
 
   function update() {
     const result = campusDistanceByBudget(index, campus.value, budget, Number(bedrooms.value || Infinity));
+    updateQuestionCampus(10, campus.value);
     if (!result.count) {
       answer.textContent = "No sales match this campus area, maximum budget, and minimum bedroom count.";
       resetChartTooltip(chart);
@@ -369,6 +374,16 @@ async function loadReport() {
       ...q2.unranked.flatMap(city => [city.median, city.mean]), q1.ranking[0]?.value ?? 0);
     const scale = priceChartScale(highestPrice);
 
+    const largestShift = q3.cities.reduce((leader, city) =>
+      Math.abs(city.rank_change) > Math.abs(leader?.rank_change ?? 0) ? city : leader, null);
+    const topCity = result => result.ranking[0]?.items[0]?.label;
+    updateQuestionCampus(1, topCity(q1));
+    updateQuestionCampus(2, topCity(q2));
+    updateQuestionCampus(3, largestShift?.label ?? q3.unfiltered[0]?.items[0]?.label);
+    updateQuestionCampus(4, topCity(q4));
+    updateQuestionCampus(5, topCity(q5));
+    updateQuestionCampus(6, topCity(q6));
+
     renderMedianAnswer(q1);
     const highlightGapLeader = renderGapAnswer(q2);
     renderPriceChart(document.getElementById("median-chart"), q1, scale);
@@ -386,6 +401,7 @@ async function loadReport() {
     setupMonthlySalesQuestion(dataset.rows);
     setupCampusDistanceQuestion(dataset.rows);
     setupExploration(dataset.rows);
+    showCampusCredits(document.getElementById("campus-picture-credits"));
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales. Q2, Q3's unfiltered ranking, and Q9 use prices outside this scope.`;
