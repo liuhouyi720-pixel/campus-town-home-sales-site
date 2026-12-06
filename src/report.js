@@ -353,6 +353,33 @@ function setupCampusDistanceQuestion(rows) {
   controls.disabled = !index.campuses.length || !choices.length;
 }
 
+function renderPriceRuleInsight(q1, q2, q3) {
+  const city = "Athens, GA";
+  const allSales = q2.ranking.flatMap(group => group.items).find(item => item.label === city);
+  const validSales = q1.ranking.flatMap(group => group.items).find(item => item.label === city);
+  const ranks = q3.cities.find(item => item.label === city);
+  const excluded = q2.count - q1.count;
+  const meanDrop = ranks.unfiltered_mean - ranks.filtered_mean;
+
+  document.getElementById("data-quality-insight").textContent =
+    `The data description sheet flags implausibly low and high sale prices. I kept the original records and used an inclusive ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)} scope for the standard price comparisons. That retained ${formatCount(q1.count)} of ${formatCount(q2.count)} sales and excluded ${formatCount(excluded)}, or ${formatPercent(excluded / q2.count)}. Some high prices could be genuine luxury sales, so I treat the cutoffs as a consistent comparison rule.`;
+
+  document.getElementById("price-rule-effect").textContent =
+    `Athens, GA shows how much that rule can matter. Its largest reported sale was ${formatPrice(allSales.highPrice)}. Removing only that sale would lower the mean from ${formatPrice(allSales.mean)} to ${formatPrice(allSales.meanWithoutHigh)}. Applying the full price rule lowered the mean by ${formatPrice(meanDrop)} and moved Athens from rank ${ranks.unfiltered_rank} to rank ${ranks.filtered_rank}. The median was ${formatPrice(allSales.median)} with all sales and ${formatPrice(validSales.median)} with the rule. The mean weights every dollar in the highest sale, while the median depends on the middle of the ordered prices.`;
+
+  const table = document.getElementById("price-rule-comparison");
+  for (const entry of q3.cities.filter(item => item.rank_change)) {
+    const row = table.insertRow();
+    const label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = entry.label;
+    row.append(label);
+    row.insertCell().textContent = formatPrice(entry.unfiltered_mean);
+    row.insertCell().textContent = formatPrice(entry.filtered_mean);
+    row.insertCell().textContent = `${entry.unfiltered_rank} → ${entry.filtered_rank}`;
+  }
+}
+
 async function loadReport() {
   const status = document.getElementById("status");
   status.textContent = "Loading the home sales data…";
@@ -361,7 +388,7 @@ async function loadReport() {
     if (!response.ok) throw new Error(`CSV request failed with status ${response.status}.`);
 
     const dataset = parseSalesCsv(await response.text());
-    const { negativeDomCount, rowCount, validPriceCount, validDomCount } = verifyDataset(dataset);
+    const { negativeDomCount } = verifyDataset(dataset);
 
     // Static questions always receive the complete dataset.
     const q1 = highestMedianPrice(dataset.rows);
@@ -405,8 +432,7 @@ async function loadReport() {
 
     document.getElementById("price-scope").textContent =
       `The default analysis includes sale prices from ${formatPrice(MIN_SALE_PRICE)} to ${formatPrice(MAX_SALE_PRICE)}, inclusive. This scope excludes obvious errors such as reported zero-dollar sales along with a small number of extreme prices, some of which may reflect genuine luxury sales. Q2, Q3's unfiltered ranking, and Q9 use prices outside this scope.`;
-    document.getElementById("data-quality-insight").textContent =
-      `The price scope excludes ${formatCount(rowCount - validPriceCount)} records. Across the full dataset, ${formatCount(rowCount - validDomCount)} records lack a usable listing and contract date pair. Missing listing dates vary by city, so days-on-market medians describe only the dated subset. Repeated addresses can represent distinct units, so sales are retained by listing ID.`;
+    renderPriceRuleInsight(q1, q2, q3);
     document.getElementById("report").hidden = false;
     status.hidden = true;
     const question = document.getElementById(window.location.hash.slice(1));

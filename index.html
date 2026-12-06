@@ -524,6 +524,16 @@
       .explore-table { font-size: 0.69rem; }
       .explore-table :is(th, td) { padding-inline: 0.12rem; overflow-wrap: anywhere; }
     }
+    .insight-price-table { width: 100%; margin: 0 0 1rem; border-collapse: collapse; font-size: 0.875rem; }
+    .insight-price-table caption { margin-bottom: 0.35rem; text-align: start; font-weight: 650; }
+    .insight-price-table :is(th, td) { padding: 0.45rem 0.25rem; border-bottom: 1px solid var(--line); text-align: end; }
+    .insight-price-table thead { background: var(--leader); }
+    .insight-price-table th:first-child { text-align: start; }
+    .insight-price-table td { font-variant-numeric: tabular-nums; }
+    @media (max-width: 480px) {
+      .insight-price-table { font-size: 0.75rem; }
+      .insight-price-table :is(th, td) { padding-inline: 0.18rem; }
+    }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     @media (max-width: 720px) {
       main { padding-inline: 0.75rem; }
@@ -992,9 +1002,27 @@
         <h2 id="insights-heading">Insights</h2>
         <h3>Data quality</h3>
         <p id="data-quality-insight"></p>
+        <p id="price-rule-effect"></p>
+        <table class="insight-price-table">
+          <caption>Mean prices for every city that changed rank under the price rule</caption>
+          <thead>
+            <tr>
+              <th scope="col">City</th>
+              <th scope="col">Mean, all sales</th>
+              <th scope="col">Mean, valid prices</th>
+              <th scope="col">Rank before → after</th>
+            </tr>
+          </thead>
+          <tbody id="price-rule-comparison"></tbody>
+        </table>
+        <p>Filtering changed the middle of the ranking, where the city means were close together. Madison moved up even though its mean stayed the same, because Athens fell below it. I use the filtered scope for typical-price comparisons and keep the original prices in Q2 as requested. Seeing both rankings in Q3 shows how sensitive a city’s mean can be to a handful of records.</p>
+        <p class="note"><a href="docs/data_description_sheet.md#five-things-that-will-bite-you">Data description and known issues</a> · <a href="#q3">Q3 rankings</a></p>
+
         <h3>Working with a coding agent</h3>
-        <p>The first Q7 deployment exposed a gap in local testing. A browser that had cached the previous JavaScript could display the new question with empty controls. Reproducing the problem with a warm cache led to versioned module URLs. Verifying the calculations against the raw CSV and testing deployed-style navigation cover different kinds of mistakes.</p>
-        <p class="note"><a href="AGENT_LOG.md">Project agent log</a></p>
+        <p>I prefer using a coding agent to build the web report, with a small independent notebook check for the numbers. In a Jupyter notebook, I would use pandas or SQL to group sales by city and state, run the calculation with and without the price rule, and inspect the rows that changed the rankings. That would be my quickest way to answer a one-off question. The agent was especially helpful once the results needed to be interactive. It connected Q7’s bedroom selector to the written answer, chart, and sale counts so that visitors could try each bedroom count themselves.</p>
+        <p>The first Q7 deployment also exposed a mistake I only saw after publishing. The new question appeared, but its bedroom dropdown was blank. The agent reproduced the problem with a warm browser cache and found that the page could load older JavaScript alongside the new HTML. Versioning the module URLs fixed the mismatch. A correct pandas median would have passed a notebook check while leaving that browser problem invisible.</p>
+        <p>For this project, the independent Python audit gave me a way to check the calculations against the raw CSV. Browser tests answered a separate question about whether people could actually use the results. I would keep both checks and use the agent to do the work of connecting the analysis to the site.</p>
+        <p class="note"><a href="AGENT_LOG.md">Project agent log</a> · <a href="docs/audit.md">Calculation and browser audit</a></p>
       </section>
       </div>
     </div>
@@ -1019,7 +1047,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=10").catch(error => {
+    import("./src/report.js?v=11").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });
