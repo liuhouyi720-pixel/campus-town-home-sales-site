@@ -9,7 +9,7 @@ function media(slug, label, initials, primaryColor, city, alternateCities, alt, 
   return {
     label, initials, primaryColor, city, cities: [city, ...alternateCities], alt,
     campusPhoto: new URL(`campuses/${slug}.webp`, imageRoot).href,
-    badge: new URL(`badges/${slug}.svg`, imageRoot).href,
+    badge: new URL(`badges/${slug}.svg?v=10`, imageRoot).href,
     photoCredit: { author, license, licenseUrl, source: commons + encodeURIComponent(file.replaceAll(" ", "_")) }
   };
 }

@@ -1,7 +1,7 @@
 import { campusKey, formatCount, formatPrice, groupBy, median } from "./dataRules.js?v=6";
 import { addChartTooltip } from "./chartTooltip.js?v=9";
-import { campusBadge } from "./campusScenes.js";
-import { campusMedia } from "./data/campusMedia.js";
+import { campusBadge } from "./campusScenes.js?v=10";
+import { campusMedia } from "./data/campusMedia.js?v=10";
 
 const width = 972;
 const height = 575;

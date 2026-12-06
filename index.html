@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;display=swap" rel="stylesheet">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/sectionNavigation.css">
-  <link rel="stylesheet" href="src/campusMedia.css">
+  <link rel="stylesheet" href="src/campusMedia.css?v=10">
   <script>
     const themeKey = "college-town-report-theme";
     const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -1019,7 +1019,7 @@
   <script type="module">
     const reportStatus = document.getElementById("status");
     reportStatus.textContent = "Loading the home sales report…";
-    import("./src/report.js?v=9").catch(error => {
+    import("./src/report.js?v=10").catch(error => {
       reportStatus.textContent = "The home sales report could not start. Reload the page to try again.";
       console.error(error);
     });

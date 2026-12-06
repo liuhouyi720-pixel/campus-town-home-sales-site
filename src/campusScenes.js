@@ -1,4 +1,4 @@
-import { campusMedia, campusPhotosBundled, mediaForPlace } from "./data/campusMedia.js";
+import { campusMedia, campusPhotosBundled, mediaForPlace } from "./data/campusMedia.js?v=10";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const fadeDuration = 300;
@@ -9,12 +9,21 @@ function makeImage(className, alt = "") {
   image.className = className;
   image.alt = alt;
   image.decoding = "async";
-  image.addEventListener("error", () => { image.hidden = true; });
   return image;
 }
 
 export function campusBadge(media) {
   const image = makeImage("campus-badge");
+  image.dataset.badge = media.badge;
+  image.addEventListener("error", () => {
+    const initials = document.createElement("span");
+    initials.className = "campus-badge campus-badge-initials";
+    initials.dataset.badge = media.badge;
+    initials.setAttribute("aria-hidden", "true");
+    initials.style.setProperty("--campus-color", media.primaryColor);
+    initials.textContent = media.initials;
+    image.replaceWith(initials);
+  }, { once: true });
   image.src = media.badge;
   return image;
 }
@@ -31,21 +40,35 @@ export function createCampusScene(panel, variant) {
   const name = document.createElement("strong");
   const detail = document.createElement("small");
   labels.append(name, detail);
+  const source = variant === "comparison" ? document.createElement("a") : null;
+  if (source) {
+    source.className = "campus-photo-source";
+    source.textContent = "View campus photo on Wikimedia";
+    source.target = "_blank";
+    source.rel = "noopener";
+    labels.append(source);
+  }
   caption.append(labels);
   scene.append(layers, caption);
   panel.prepend(scene);
 
   let current;
-  let currentMedia;
+  let featuredMedia;
   let pending;
   let previous;
 
-  function showPhoto(image, media) {
+  function clearPhoto() {
+    scene.classList.remove("campus-scene-has-photo");
+    current = pending = previous = undefined;
+    layers.replaceChildren();
+  }
+
+  function showPhoto(image) {
     previous?.remove();
     previous = current;
     current = image;
-    currentMedia = media;
     layers.append(image);
+    scene.classList.add("campus-scene-has-photo");
     const fading = previous;
     if (fading && !reducedMotion.matches) {
       fading.alt = "";
@@ -60,8 +83,8 @@ export function createCampusScene(panel, variant) {
     const media = mediaForPlace(place);
     // Leaving an exploratory query empty clears the featured campus.
     if (!media) {
-      pending = current = currentMedia = previous = undefined;
-      layers.replaceChildren();
+      featuredMedia = undefined;
+      clearPhoto();
       caption.hidden = scene.hidden = true;
       return;
     }
@@ -69,36 +92,26 @@ export function createCampusScene(panel, variant) {
     name.textContent = title ?? media.label;
     detail.textContent = subtitle ?? "";
     detail.hidden = !subtitle;
+    if (source) source.href = media.photoCredit.source;
     scene.style.setProperty("--campus-color", media.primaryColor);
-    const badge = caption.querySelector("img");
-    if (badge?.src !== media.badge) {
+    const badge = caption.querySelector("[data-badge]");
+    if (badge?.dataset.badge !== media.badge) {
       badge?.remove();
       caption.prepend(campusBadge(media));
     }
-    if (!campusPhotosBundled) return;
-    if (currentMedia === media) {
-      pending = undefined;
-      return;
-    }
-    if (pending?.media === media) return;
+    if (!campusPhotosBundled || featuredMedia === media) return;
+    featuredMedia = media;
+    if (current) current.alt = "";
 
     const image = makeImage("campus-photo", media.alt);
-    if (!current) image.loading = "lazy";
+    pending = image;
     image.src = media.campusPhoto;
-    if (!current) {
-      showPhoto(image, media);
-      return;
-    }
-
-    pending = { media, image };
     image.decode().then(() => {
-      if (pending?.image !== image) return;
+      if (pending !== image) return;
       pending = undefined;
-      showPhoto(image, media);
+      showPhoto(image);
     }, () => {
-      if (pending?.image !== image) return;
-      pending = undefined;
-      showPhoto(image, media);
+      if (pending === image) clearPhoto();
     });
   };
 }
