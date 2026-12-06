@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-town home sales report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&amp;display=swap" rel="stylesheet">
   <link rel="icon" href="data:,">
   <script>
     const themeKey = "college-town-report-theme";
@@ -65,6 +68,10 @@
     main { max-width: 67rem; margin: 0 auto; padding: 0 1.5rem; }
     header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 1rem; padding: 3.5rem 0 1.5rem; }
     h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
+    h1, h2[id^="q"][id$="-heading"] {
+      font-family: "UnifrakturMaguntia", Georgia, serif;
+      font-weight: 400;
+    }
     h1 { margin: 0 0 1.25rem; font-size: clamp(2.4rem, 6vw, 4.25rem); letter-spacing: -0.045em; }
     h2 { margin: 0 0 1rem; font-size: clamp(1.55rem, 3.7vw, 2.35rem); letter-spacing: -0.025em; }
     p { margin: 0 0 1rem; }
